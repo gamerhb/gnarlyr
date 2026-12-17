@@ -3,6 +3,8 @@
 #include "fonts/fonts.h"
 #include "hal/display.h"
 
+#include "resident_ui_size.h"
+
 enum {
     HEADER_HEIGHT = 30,
     LANDSCAPE_HEADER_INSET = 84,

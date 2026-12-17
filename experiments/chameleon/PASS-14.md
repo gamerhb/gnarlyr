@@ -1,0 +1,11 @@
+# Pass 14 — targeted resident size optimization
+
+Base b7a1f0353d117a91a3b0409416ceb1210a4368b1. CI run 50043613396 passed all release budgets and generated the image, but the separate debug/device resident CODE_RAM link overflowed by 136 bytes. Minimum 512-byte debug headroom requires at least 648 bytes of linked-code savings. Release resident 152908/157292, free 4384 (floor 4096); Lyric 35632/44032, Palette 1812/44032.
+
+## Changes
+Apply GCC Oz function optimization through a shared, device-only header included after existing headers in 13 resident UI/management/diagnostic translation units. The explicit GCC pragma is scoped to the selected functions, rather than changing the whole resident link optimization or relying on a translation-unit flag being retained at LTO. Keep the existing Os policy for other code, including audio drivers, decoders and overlays. No control flow, settings serialization, memory layout, feature or mandatory budget changes. Allowlist the compiler option literal (not UI text). Host builds default to the existing optimization policy.
+
+## Validation
+Strict GCC 14 host compilation with device macro and fat LTO objects (-Os globally) succeeded for all 13 files. Aggregate object text size reduction 764 bytes on x86, including 473 from app.c and 117 from app_screens.c. Freestanding Cortex-M3 Clang Os/Oz non-LTO comparison of app.c showed 23594 -> 20694 bytes (-2900); app_screens.c 3534 -> 3236 (-298). Neither measurement is the pinned ARM GCC linked result; the direction and magnitude may differ and 648-byte margin recovery is not proven.
+
+Temporarily built the same 13 selected sources at -Oz in local Clang/UBSan host configuration; all six CTest entries passed: complete test_app (536 cases), test_app_modules, test_now_playing_screen, test_settings, test_theme_runtime, test_module_guard. Restored temporary CMake change. Literal/comment checks and generated language checks passed. All uploaded blobs match local files. No device image produced locally, no flashing. Need CI release and debug size checks, emulator suite, measured UI/overlay latency and audio underrun performance before approval. Targeted Oz can trade speed for size; keep performance validation a gate, rather than weakening the mandatory headroom checks.

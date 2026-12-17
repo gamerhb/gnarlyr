@@ -9,6 +9,8 @@
 #include "hal/storage.h"
 #include "hal/system.h"
 
+#include "resident_ui_size.h"
+
 const StringId EQUALIZER_PRESET_NAMES[EQUALIZER_PRESET_COUNT] = {
     STR_OFF,     STR_EQ_RETRO,  STR_EQ_BASS,   STR_EQ_HEAVY,  STR_EQ_POP,
     STR_EQ_JAZZ, STR_EQ_UNIQUE, STR_EQ_CUSTOM, STR_PEQ_CUSTOM};

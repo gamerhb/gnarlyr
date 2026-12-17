@@ -11,6 +11,8 @@
 #include "modules/modules.h"
 #endif
 
+#include "resident_ui_size.h"
+
 enum {
     PATH_CAPACITY = 48,
     MODULE_ALIGN = 4

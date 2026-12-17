@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "resident_ui_size.h"
+
 const char THEME_SELECTION_PATH[] = "/" FIRMWARE_DATA_DIRECTORY "/theme.bin";
 
 void theme_runtime_close(ThemeRuntime *runtime)

@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "resident_ui_size.h"
+
 static bool home_shown(const MenuItem *item)
 {
     return item->shown == NULL || item->shown(item->shown_context);

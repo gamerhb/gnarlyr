@@ -3,6 +3,8 @@
 #include "app/debug_loop.h"
 #include "store_file.h"
 
+#include "resident_ui_size.h"
+
 const char COVER_CACHE_PATH[] = "/" FIRMWARE_DATA_DIRECTORY "/covers.bin";
 
 static void clear_slots(CoverCache *cache)
