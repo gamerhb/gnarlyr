@@ -7,6 +7,7 @@ add_library(echo_app STATIC
     screens/listening_screen.c
     screens/moments_screen.c
     screens/lyrics_screen.c
+    screens/lyrics_panel.c
     screens/listening_work.c
     screens/recap_cards.c
     screens/smart_list_screen.c

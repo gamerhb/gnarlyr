@@ -109,6 +109,8 @@ set(ECHO_SCREEN_MODULE_SOURCES_extension
 )
 set(ECHO_SCREEN_MODULE_SOURCES_playing
     src/app/screens/now_playing_screen.c
+    src/app/screens/lyrics_panel.c
+    src/library/lyrics.c
     src/core/format_bitrate.c
     src/app/cassette_art.c
     src/app/modules/playing_module.c
@@ -138,6 +140,8 @@ set(ECHO_SCREEN_MODULE_SOURCES_playing
 set(ECHO_SCREEN_MODULE_SOURCES_stage
     src/app/board_cover_layout.c
     src/app/screens/now_playing_screen.c
+    src/app/screens/lyrics_panel.c
+    src/library/lyrics.c
     src/core/format_bitrate.c
     src/app/cassette_art.c
     src/app/modules/stage_module.c
@@ -220,6 +224,7 @@ set(ECHO_SCREEN_MODULE_SOURCES_views
     src/app/screens/charge_art.c
     src/app/screens/charge_level_text.c
     src/app/screens/lyrics_screen.c
+    src/app/screens/lyrics_panel.c
     src/library/lyrics.c
     src/app/mixtape_store.c
     src/app/order_adopt.c

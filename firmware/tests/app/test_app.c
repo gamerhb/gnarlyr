@@ -7385,7 +7385,8 @@ static void check_now_playing_shows(const StyleSwitches *switches)
 
 static int style_menu_index(NowPlayingStyle style)
 {
-    return style == NOW_PLAYING_COVER ? 0 : style == NOW_PLAYING_EDGE_TO_EDGE ? 1 : (int)style + 1;
+    return style == NOW_PLAYING_COVER ? 0 : style == NOW_PLAYING_EDGE_TO_EDGE ? 1
+           : style >= NOW_PLAYING_LYRIC_SCOPE ? (int)style : (int)style + 1;
 }
 
 static void switch_style_in_quick_settings(StyleSwitches *switches, NowPlayingStyle style)
@@ -7435,6 +7436,78 @@ static void switch_every_style_pair(void)
             switch_style_in_quick_settings(&switches, (NowPlayingStyle)to);
         }
     }
+}
+
+static void lyric_scope_follows_sidecar_and_preserves_playback(void)
+{
+    start_app_with_library();
+    static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n"
+                                 "[00:10.00]Third line\n[00:15.00]Fourth line\n";
+    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.LRC",
+                      (const uint8_t *)lyrics, sizeof lyrics - 1);
+    play_first_album_track();
+    StyleSwitches switches = style_switches_begin();
+    switch_style_in_quick_settings(&switches, NOW_PLAYING_LYRIC_SCOPE);
+    fake_hal_audio_set_position(6000);
+    text_spy_reset();
+    wait_ms(500);
+    CHECK(text_shown("First line"));
+    CHECK(text_shown("Second line"));
+    CHECK(text_shown("Third line"));
+    CHECK_EQUAL(RED_COVER, fake_hal_pixel(60, 80));
+    fake_hal_audio_set_position(16000);
+    text_spy_reset();
+    wait_ms(500);
+    CHECK(text_shown("Fourth line"));
+    CHECK(!text_shown("First line"));
+    fake_hal_audio_set_position(2000);
+    text_spy_reset();
+    wait_ms(500);
+    CHECK(text_shown("First line"));
+    CHECK(!text_shown("Fourth line"));
+    hold(KEY_MENU);
+    CHECK(title_is("Lyrics"));
+    text_spy_reset();
+    wait_ms(500);
+    CHECK(text_shown("First line"));
+    tap(KEY_MENU);
+    CHECK(title_is("Now Playing"));
+    CHECK_EQUAL(switches.plays, fake_hal_audio_play_count());
+    fake_hal_audio_finish_track();
+    wait_ms(500);
+    text_spy_reset();
+    wait_ms(1500);
+    CHECK(!text_shown("First line"));
+    CHECK(text_shown("No timed lyrics"));
+}
+
+static void lyric_scope_portrait_renders_art_and_timed_text(void)
+{
+    start_app_with_library();
+    static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n"
+                                 "[00:10.00]Third line\n";
+    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc",
+                      (const uint8_t *)lyrics, sizeof lyrics - 1);
+    SettingsStore store;
+    settings_store_load(&store);
+    store.settings.orientation = ORIENTATION_PORTRAIT;
+    settings_set_now_playing_style(&store.settings, NOW_PLAYING_LYRIC_SCOPE);
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&store.settings, bytes);
+    CHECK(hal_internal_file_write(SETTINGS_STORE_PATH, bytes, sizeof bytes));
+    restart_app();
+    wait_ms(SPLASH_MS);
+    play_first_album_track();
+    wait_ms(SLIDE_DURATION_MS);
+    CHECK(title_is("Now Playing"));
+    fake_hal_audio_set_position(6000);
+    text_spy_reset();
+    wait_ms(500);
+    CHECK(text_shown("First line"));
+    CHECK(text_shown("Second line"));
+    CHECK(text_shown("Third line"));
+    CHECK_EQUAL(RED_COVER, fake_hal_pixel(111, 100));
+    CHECK(drew_the_bottom_of_a_portrait_screen());
 }
 
 static void quick_settings_switches_every_now_playing_style_pair_while_playing(void)
@@ -10883,6 +10956,8 @@ int main(void)
         TEST_CASE(holding_play_on_a_song_in_folders_still_opens_play_next),
         TEST_CASE(holding_play_on_an_album_adds_it_to_favorites),
         TEST_CASE(menu_on_now_playing_opens_quick_settings),
+        TEST_CASE(lyric_scope_follows_sidecar_and_preserves_playback),
+        TEST_CASE(lyric_scope_portrait_renders_art_and_timed_text),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_playing),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_paused),
         TEST_CASE(a_style_chosen_in_quick_settings_is_kept_across_a_restart),

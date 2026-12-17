@@ -18,3 +18,20 @@ PlayingStyleWork *playing_work_styles(void)
     }
     return styles;
 }
+
+_Static_assert(sizeof(LyricsPanel) <= sizeof(((PlayingModuleWork *)0)->as.shuffle),
+               "Lyrics panel fits existing playing scratch");
+
+LyricsPanel *playing_work_lyrics(void)
+{
+    if (playing_module_work.owner != PLAYING_WORK_LYRICS) {
+        playing_module_work.owner = PLAYING_WORK_LYRICS;
+        lyrics_panel_reset(&playing_module_work.as.lyrics);
+    }
+    return &playing_module_work.as.lyrics;
+}
+
+const LyricsPanel *playing_work_current_lyrics(void)
+{
+    return playing_module_work.owner == PLAYING_WORK_LYRICS ? &playing_module_work.as.lyrics : NULL;
+}

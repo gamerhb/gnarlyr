@@ -5,7 +5,6 @@
 
 #include "core/i18n.h"
 #include "hal/storage.h"
-#include "library/lyrics.h"
 #include "listening_store.h"
 #include "playback/listening_export.h"
 #include "playback/listening_recap.h"
@@ -19,8 +18,6 @@ enum {
     LISTENING_NAME_BYTES = 128,
     LISTENING_VALUE_BYTES = 32,
     LISTENING_TALLY_CAPACITY = 512,
-    LYRICS_VISIBLE_LINES = 3,
-    LYRICS_LINE_BYTES = 192,
     RECAP_NAME_BYTES = 96,
     RECAP_NAMED_GROUPS = 2
 };
@@ -54,14 +51,6 @@ typedef struct RecapWork {
     uint8_t stage;
     bool flourished;
 } RecapWork;
-
-typedef struct LyricsWork {
-    LyricsIndex index;
-    char lines[LYRICS_VISIBLE_LINES][LYRICS_LINE_BYTES];
-    int center;
-    bool timed;
-    bool ready;
-} LyricsWork;
 
 typedef struct MomentsWork {
     Moments moments;

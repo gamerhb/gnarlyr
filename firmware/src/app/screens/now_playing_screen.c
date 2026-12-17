@@ -16,6 +16,7 @@
 #include "hal/power.h"
 #include "home_art.h"
 #include "neon_art.h"
+#include "playing_work.h"
 #include "playback/spoken.h"
 #include "settings/settings.h"
 #include "ui/footer_hints.h"
@@ -392,6 +393,8 @@ static void load_track_cover(CoverCache *cache, uint16_t track)
                          (cache->full_state == COVER_LOADED ? DEBUG_COVER_FOUND : 0u));
 }
 
+static NowPlayingStyle style_of(const NowPlayingScreen *now_playing);
+
 static void update(void *context, uint32_t now_ms)
 {
     NowPlayingScreen *now_playing = context;
@@ -404,6 +407,11 @@ static void update(void *context, uint32_t now_ms)
     } else if (!now_playing->flip_prompted && now_playing->config.flip != NULL) {
         now_playing->flip_prompted = true;
         now_playing->destination = now_playing->config.flip;
+    }
+    if (style_of(now_playing) == NOW_PLAYING_LYRIC_SCOPE) {
+        LyricsPanel *panel = playing_work_lyrics();
+        lyrics_panel_follow(panel, now_playing->config.library,
+                            player_token(now_playing->config.player), now_playing->status);
     }
     if (now_playing->config.covers != NULL && now_playing->status.has_track) {
         if (now_playing->album_index == LIBRARY_NONE) {
@@ -929,6 +937,64 @@ static NowPlayingFrame edge_to_edge_frame(const Theme *theme)
                              {column, high - 24, width, 22}};
 }
 
+/* Native first layout; visualizer region will be added in the next pass. */
+static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect content)
+{
+    const Theme *theme = np->config.theme;
+    int pad = theme->metrics.padding;
+    int width = content.width - 2 * pad;
+    int bottom = content.y + content.height;
+    int small = font_line_height(theme->fonts.small);
+    int title = font_line_height(theme->fonts.title);
+    bool portrait = theme_is_portrait(theme);
+    int transport = small + 12;
+    int top = content.y + pad / 2;
+    int side = portrait ? 140 : bottom - transport - top - pad;
+    if (side > width) side = width;
+    if (side > 148) side = 148;
+    Rect art = {portrait ? (content.width - side) / 2 : pad, top, side, side};
+    int x = portrait ? pad : art.x + side + pad;
+    int y = portrait ? art.y + side + pad / 2 : top;
+    int w = content.width - x - pad;
+    if (touches(canvas, art)) {
+        Image cover;
+        if (current_cover(np, &cover)) {
+            image_draw_cover_bicubic(canvas, cover, art);
+        } else {
+            canvas_fill_rect(canvas, art, theme->colors.backdrop_top);
+            icon_draw(canvas, ICON_MUSIC, centred(art, 20),
+                      (IconInk){theme->colors.accent, theme->colors.accent});
+        }
+    }
+    label_draw(canvas, (TextStyle){theme->fonts.title, theme->colors.text, false},
+               (Label){{x, y, w, title}, np->title});
+    y += title;
+    label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
+               (Label){{x, y, w, small}, np->artist});
+    y += small + 3;
+    int lyrics_end = bottom - transport - pad / 2;
+    const LyricsPanel *panel = playing_work_current_lyrics();
+    if (panel != NULL && panel->ready && panel->index.count > 0) {
+        Rect lines = {x, y, w, lyrics_end - y};
+        int line = lines.height / 3;
+        for (int i = 0; i < LYRICS_VISIBLE_LINES; ++i) {
+            bool current = i == 1 && panel->timed;
+            TextStyle style = {theme->fonts.small,
+                               current ? theme->colors.accent : theme->colors.text_secondary, false};
+            label_draw(canvas, style, (Label){{x, y + i * line, w, line}, panel->lines[i]});
+        }
+        if (np->status.state == PLAYER_PLAYING) marquee_watch_area(MARQUEE_BAND_TIME, lines);
+    } else {
+        label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
+                   (Label){{x, y, w, lyrics_end - y}, i18n_text(STR_NO_LYRICS)});
+    }
+    Rect progress = {pad, bottom - transport, width, 3};
+    Rect times = {pad, progress.y + 5, width, small};
+    draw_progress(np, canvas, progress);
+    draw_times(np, canvas, times);
+    draw_badge(np, canvas, art);
+}
+
 static void draw(void *context, Canvas *canvas)
 {
     const NowPlayingScreen *now_playing = context;
@@ -957,6 +1023,15 @@ static void draw(void *context, Canvas *canvas)
                      full ? (Rect){0, 0, theme->metrics.screen_width, theme->metrics.screen_height}
                           : content,
                      i18n_text(STR_NOTHING_PLAYING));
+        return;
+    }
+    if (style_of(now_playing) == NOW_PLAYING_LYRIC_SCOPE) {
+        if (lift > 0) {
+            draw_title(theme, canvas, lift);
+            content.y += lift;
+            content.height -= lift;
+        }
+        draw_lyric_scope(now_playing, canvas, content);
         return;
     }
     NowPlayingFrame frame = bleed ? edge_to_edge_frame(theme)

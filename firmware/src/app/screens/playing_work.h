@@ -6,6 +6,7 @@
 #include "core/audio_visual.h"
 #include "gfx/canvas.h"
 #include "settings/settings.h"
+#include "lyrics_panel.h"
 
 enum {
     PLAYING_SHUFFLE_SIZE = 48,
@@ -15,7 +16,8 @@ enum {
 typedef enum PlayingWorkOwner {
     PLAYING_WORK_NONE,
     PLAYING_WORK_SHUFFLE,
-    PLAYING_WORK_STYLES
+    PLAYING_WORK_STYLES,
+    PLAYING_WORK_LYRICS
 } PlayingWorkOwner;
 
 typedef struct MeterState {
@@ -49,6 +51,7 @@ typedef struct PlayingModuleWork {
     union {
         Color shuffle[PLAYING_SHUFFLE_SIZE * PLAYING_SHUFFLE_SIZE];
         PlayingStyleWork styles;
+        LyricsPanel lyrics;
     } as;
 } PlayingModuleWork;
 
@@ -56,3 +59,5 @@ extern PlayingModuleWork playing_module_work;
 
 bool playing_work_claim_shuffle(void);
 PlayingStyleWork *playing_work_styles(void);
+LyricsPanel *playing_work_lyrics(void);
+const LyricsPanel *playing_work_current_lyrics(void);
