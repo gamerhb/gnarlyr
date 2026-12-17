@@ -4,8 +4,12 @@
 #include "settings/settings.h"
 #include "theme_pack.h"
 
-enum { THEME_CHAMELEON = APPEARANCE_THEME_COUNT, THEME_CHAMELEON_LIGHT,
-       THEME_CHAMELEON_DARK, THEME_NATIVE_COUNT };
+enum {
+    THEME_CHAMELEON = APPEARANCE_THEME_COUNT,
+    THEME_CHAMELEON_LIGHT,
+    THEME_CHAMELEON_DARK,
+    THEME_NATIVE_COUNT
+};
 
 typedef struct ThemeArtwork {
     ThemePalette palette;

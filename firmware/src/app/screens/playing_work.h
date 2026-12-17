@@ -5,8 +5,8 @@
 
 #include "core/audio_visual.h"
 #include "gfx/canvas.h"
-#include "settings/settings.h"
 #include "lyrics_panel.h"
+#include "settings/settings.h"
 
 enum {
     PLAYING_SHUFFLE_SIZE = 48,

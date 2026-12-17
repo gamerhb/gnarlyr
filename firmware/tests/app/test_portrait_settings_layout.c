@@ -253,7 +253,6 @@ static void status_bar_choices_fit_every_size_and_orientation_and_save_independe
             option.length = strlen(option.text);
             CHECK(choose_setting(&screens, title, option));
             CHECK(!store.settings.hide_status_logo);
-
         }
     }
 }

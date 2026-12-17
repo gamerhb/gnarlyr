@@ -44,13 +44,13 @@ static const char *const BRIGHTNESS_OPTIONS[BRIGHTNESS_LEVEL_COUNT] = {"1", "2",
 static const StringId ACCENT_OPTIONS[ACCENT_COLOR_COUNT] = {
     STR_COLOR_BLUE, STR_COLOR_RED,    STR_COLOR_ORANGE, STR_COLOR_GREEN,
     STR_COLOR_TEAL, STR_COLOR_PURPLE, STR_COLOR_PINK,   STR_COLOR_GRAPHITE};
-static const StringId NOW_PLAYING_OPTIONS[] = {STR_NOW_PLAYING_COVER, STR_NOW_PLAYING_EDGE_TO_EDGE,
-                                               STR_NOW_PLAYING_CASSETTE, STR_NOW_PLAYING_VU,
-                                               STR_NOW_PLAYING_SPECTRUM, STR_NOW_PLAYING_LYRIC_SCOPE,
-                                        STR_NOW_PLAYING_HYBRID, STR_NOW_PLAYING_STUDIO};
+static const StringId NOW_PLAYING_OPTIONS[] = {
+    STR_NOW_PLAYING_COVER,  STR_NOW_PLAYING_EDGE_TO_EDGE, STR_NOW_PLAYING_CASSETTE,
+    STR_NOW_PLAYING_VU,     STR_NOW_PLAYING_SPECTRUM,     STR_NOW_PLAYING_LYRIC_SCOPE,
+    STR_NOW_PLAYING_HYBRID, STR_NOW_PLAYING_STUDIO};
 static const StringId LYRIC_VISUAL_OPTIONS[] = {
-    STR_BUTTON_DEFAULT, STR_OFF, STR_VISUAL_BARS, STR_BATTERY_SEGMENTED,
-    STR_VISUAL_WAVE, STR_VISUAL_BOTH, STR_VISUAL_SEGMENTED_BOTH};
+    STR_BUTTON_DEFAULT, STR_OFF,         STR_VISUAL_BARS,          STR_BATTERY_SEGMENTED,
+    STR_VISUAL_WAVE,    STR_VISUAL_BOTH, STR_VISUAL_SEGMENTED_BOTH};
 static const StringId CHAM_BG_OPTIONS[] = {STR_CHAMELEON_GRADIENT, STR_BATTERY_SOLID};
 static const StringId THEME_OPTIONS[APPEARANCE_THEME_COUNT] = {
     STR_THEME_GRAPHITE,  STR_THEME_NEON_NOIR, STR_THEME_SUNSET,
@@ -1030,7 +1030,7 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
     [SETTINGS_VISUALIZER_CHOICE] = {STR_LYRIC_VISUALIZER, LYRIC_VISUAL_OPTIONS, LYRIC_VISUAL_COUNT,
                                     current_lyric_visualizer, choose_lyric_visualizer, NULL, NULL},
     [SETTINGS_CHAM_BG_CHOICE] = {STR_CHAMELEON_BACKGROUND, CHAM_BG_OPTIONS, 2,
-                                current_cham_background, choose_cham_background, NULL, NULL},
+                                 current_cham_background, choose_cham_background, NULL, NULL},
 };
 
 static PlugState plug_state(const SettingsScreens *screens, PlugPlace place)
@@ -1252,9 +1252,9 @@ static void bind_status_bar(SettingsScreens *screens)
 {
     for (int index = 0; index < SETTINGS_STATUS_COUNT; index++) {
         int choice = index == SETTINGS_STATUS_COUNT - 1 ? SETTINGS_LOGO_CHOICE
-                     : index == 3 ? SETTINGS_STATUS_CHOICE
-                     : index >= 4 ? SETTINGS_MAIN_CHOICE_COUNT + 3 + index - 4
-                                  : SETTINGS_MAIN_CHOICE_COUNT + index;
+                     : index == 3                       ? SETTINGS_STATUS_CHOICE
+                     : index >= 4                       ? SETTINGS_MAIN_CHOICE_COUNT + 3 + index - 4
+                                                        : SETTINGS_MAIN_CHOICE_COUNT + index;
         screens->status_items[index] = (MenuItem){.label = i18n_text(CHOICES[choice].title),
                                                   .select = open_choice,
                                                   .context = &screens->entries[choice],

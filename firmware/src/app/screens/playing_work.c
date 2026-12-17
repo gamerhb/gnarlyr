@@ -40,15 +40,20 @@ LyricVisualWork *playing_work_lyric_visual(void)
         playing_module_work.owner = PLAYING_WORK_LYRICS;
         lyrics_panel_reset(&work->lyrics);
         work->active = false;
-        for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) work->bands[i] = 0;
-        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) work->wave[i] = 0;
+        for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
+            work->bands[i] = 0;
+        }
+        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+            work->wave[i] = 0;
+        }
     }
     return work;
 }
 
 const LyricVisualWork *playing_work_current_visual(void)
 {
-    return playing_module_work.owner == PLAYING_WORK_LYRICS ? &playing_module_work.as.lyric_visual : NULL;
+    return playing_module_work.owner == PLAYING_WORK_LYRICS ? &playing_module_work.as.lyric_visual
+                                                            : NULL;
 }
 #else
 _Static_assert(sizeof(PlayingModuleWork) <= 4612, "Preserve legacy playing scratch budget");

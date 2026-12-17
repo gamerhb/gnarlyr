@@ -1,9 +1,12 @@
 #pragma once
 
-#include "player.h"
 #include "library/lyrics.h"
+#include "player.h"
 
-enum { LYRICS_VISIBLE_LINES = 3, LYRICS_LINE_BYTES = 192 };
+enum {
+    LYRICS_VISIBLE_LINES = 3,
+    LYRICS_LINE_BYTES = 192
+};
 
 typedef struct LyricsPanel {
     LyricsIndex index;

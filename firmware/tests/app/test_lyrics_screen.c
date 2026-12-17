@@ -8,8 +8,8 @@
 #include "fixture_library.h"
 #include "library/lyrics.h"
 #include "screen_snapshot.h"
-#include "screens/lyrics_screen.h"
 #include "screens/lyrics_panel.h"
+#include "screens/lyrics_screen.h"
 #include "text_spy.h"
 #include "ui/marquee.h"
 

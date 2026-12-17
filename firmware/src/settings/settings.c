@@ -173,12 +173,17 @@ static void encode_extension(const Settings *settings, uint8_t *extension)
 static void encode_cham_prefs(const Settings *settings, uint8_t *second)
 {
     unsigned mode = settings->lyric_visualizer;
-    if (mode >= LYRIC_VISUAL_COUNT) mode = LYRIC_VISUAL_PRESET;
-    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid) return;
+    if (mode >= LYRIC_VISUAL_COUNT) {
+        mode = LYRIC_VISUAL_PRESET;
+    }
+    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid) {
+        return;
+    }
     second[CHAM_PREF_BYTE] = 0x43;
     second[CHAM_PREF_BYTE + 1] = 0x48;
     second[CHAM_PREF_BYTE + 2] = 1;
-    second[CHAM_PREF_BYTE + 3] = (uint8_t)(mode | (settings->chameleon_solid ? CHAM_PREF_SOLID : 0));
+    second[CHAM_PREF_BYTE + 3] =
+        (uint8_t)(mode | (settings->chameleon_solid ? CHAM_PREF_SOLID : 0));
 }
 
 static void encode_second(const Settings *settings, uint8_t *second)
@@ -311,7 +316,8 @@ void settings_encode_preserving(const Settings *settings, const uint8_t *base, u
         (uint8_t)(base[SECOND_FIELD + LONG_PRESS_BYTE] & (uint8_t)~LONG_PRESS_MASK);
     int preserve_end = settings_has_cham_prefs(base + SECOND_FIELD) ||
                                settings_has_cham_prefs(bytes + SECOND_FIELD)
-                           ? CHAM_PREF_BYTE : EXTENSION_SIZE;
+                           ? CHAM_PREF_BYTE
+                           : EXTENSION_SIZE;
     for (int index = SECOND_RESERVED_BYTE; index < preserve_end; index++) {
         bytes[SECOND_FIELD + index] = base[SECOND_FIELD + index];
     }

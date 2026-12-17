@@ -29,7 +29,8 @@ from echo_image_harness import (
 )
 from test_22_meter_styles import MovingFlac
 
-COVER, CASSETTE, VU, SPECTRUM, EDGE_TO_EDGE = 0, 1, 2, 3, 4
+COVER, CASSETTE, VU, SPECTRUM, EDGE_TO_EDGE, LYRIC_SCOPE, HYBRID, STUDIO = range(8)
+QUICK_STYLE_ORDER = (COVER, EDGE_TO_EDGE, CASSETTE, VU, SPECTRUM, LYRIC_SCOPE, HYBRID, STUDIO)
 QUICK_SETTINGS_EQUALIZER_ROW = 5
 QUICK_SETTINGS_HEADPHONES_ROW = 6
 SETTINGS_EQUALIZER_FIELD = 18
@@ -229,7 +230,7 @@ class EchoImageTest(EchoImageHarness):
         settings = rig.session.fat().read(SETTINGS_PATH)
         return (settings[51] >> 5 & 1) | (settings[52] >> 7) << 1 | (settings[58] >> 6 & 1) << 2
 
-    def switch_in_quick_settings(self, rig, watch, presses, first):
+    def switch_in_quick_settings(self, rig, watch, style, first):
         rig.press("menu")
         _, equalizer = self.module(rig.machine, "equalizer")
         self.assertTrue(equalizer.loaded(rig.machine))
@@ -237,8 +238,15 @@ class EchoImageTest(EchoImageHarness):
             rig.press("previous")
         opened = len(watch.loads())
         rig.press("play")
-        rig.press_many("next", presses)
+        current = QUICK_STYLE_ORDER.index(self.saved_style(rig))
+        target = QUICK_STYLE_ORDER.index(style)
+        forward = (target - current) % len(QUICK_STYLE_ORDER)
+        if forward <= len(QUICK_STYLE_ORDER) // 2:
+            rig.press_many("next", forward)
+        else:
+            rig.press_many("previous", len(QUICK_STYLE_ORDER) - forward)
         rig.press("play")
+        self.assertEqual(style, self.saved_style(rig))
         self.assertEqual(opened, len(watch.loads()))
         self.assertTrue(equalizer.loaded(rig.machine))
         windows = len(rig.machine.panel.windows)
@@ -267,14 +275,13 @@ class EchoImageTest(EchoImageHarness):
         mark = machine.milliseconds()
         first = len(watch.loads())
         latencies = {}
-        for style, presses, overlay in (
-            (VU, 3, stage_overlay),
-            (SPECTRUM, 1, stage_overlay),
-            (EDGE_TO_EDGE, 2, playing_overlay),
-            (CASSETTE, 1, stage_overlay),
+        for style, overlay in (
+            (VU, stage_overlay),
+            (SPECTRUM, stage_overlay),
+            (EDGE_TO_EDGE, playing_overlay),
+            (CASSETTE, stage_overlay),
         ):
-            latencies[style] = self.switch_in_quick_settings(rig, watch, presses, style == VU)
-            self.assertEqual(style, self.saved_style(rig))
+            latencies[style] = self.switch_in_quick_settings(rig, watch, style, style == VU)
             self.assertTrue(overlay.loaded(machine))
         loads = watch.loads()[first:]
         self.assertEqual([(call["module"], call["loaded"]) for call in loads],
@@ -297,6 +304,40 @@ class EchoImageTest(EchoImageHarness):
                                            for call in loads],
                                  "longest_gap_ms": rig.longest_gap(mark)}))
 
+    def test_quick_settings_switches_chameleon_lyric_styles_and_returns_to_cover(self):
+        rig, watch, audible = self.playing_rig(COVER)
+        machine = rig.machine
+        lyric, lyric_overlay = self.module(machine, "lyric")
+        playing, playing_overlay = self.module(machine, "playing")
+        equalizer, _ = self.module(machine, "equalizer")
+        first = len(watch.loads())
+        mark = machine.milliseconds()
+        latencies = []
+        for step, (style, overlay) in enumerate((
+            (LYRIC_SCOPE, lyric_overlay),
+            (HYBRID, lyric_overlay),
+            (STUDIO, lyric_overlay),
+            (COVER, playing_overlay),
+        )):
+            latencies.append(self.switch_in_quick_settings(rig, watch, style, step == 0))
+            self.assertTrue(overlay.loaded(machine))
+        loads = watch.loads()[first:]
+        self.assertEqual([(call["module"], call["loaded"]) for call in loads],
+                         [(equalizer, True), (lyric, True)] * 3 +
+                         [(equalizer, True), (playing, True)])
+        self.assertLess(max(call["us"] for call in loads), MODULE_LOAD_LIMIT_MS * 1000)
+        self.assertLessEqual(max(latencies), MODULE_LOAD_LIMIT_MS)
+        self.assertEqual([], rig.audio.underruns(audible))
+        self.assertEqual(0, rig.audio.output_underruns())
+        self.assertLess(rig.longest_gap(mark), STEP_GAP_WITH_A_MODULE_MS)
+        self.assertTrue(rig.audio.running)
+        self.assertEqual(1, len(rig.audio.plays))
+        self.assert_module_code_never_written(watch)
+        self.assertEqual(machine.faults, [])
+        self.assertEqual(machine.watchdog_resets, 0)
+        self.assert_only_the_user_volume_changed(rig.session)
+        self.assert_healthy(rig.session)
+
     def test_a_stage_style_chosen_in_quick_settings_without_an_intact_stage_shows_cover(self):
         rig, watch, audible = self.playing_rig(COVER)
         session, machine = rig.session, rig.machine
@@ -307,9 +348,9 @@ class EchoImageTest(EchoImageHarness):
             session.change_module(slot, number, 600, lambda byte: byte ^ 0xFF)
         toasts = self.collect_toasts(machine)
         first = len(watch.loads())
-        self.switch_in_quick_settings(rig, watch, 2, True)
+        self.switch_in_quick_settings(rig, watch, CASSETTE, True)
         self.assertEqual(CASSETTE, self.saved_style(rig))
-        self.switch_in_quick_settings(rig, watch, 1, False)
+        self.switch_in_quick_settings(rig, watch, VU, False)
         self.assertEqual(VU, self.saved_style(rig))
         self.assertTrue(playing.loaded(machine))
         self.assertEqual([(call["module"], call["loaded"]) for call in watch.loads()[first:]],

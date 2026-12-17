@@ -2,8 +2,8 @@
 
 #include <stddef.h>
 
-#include "debug_runner.h"
 #include "chameleon_cache.h"
+#include "debug_runner.h"
 #include "modules/modules.h"
 
 const void *app_linked_module(uint32_t module)

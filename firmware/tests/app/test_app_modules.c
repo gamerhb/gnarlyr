@@ -476,7 +476,9 @@ static void damaged_lyric_module_falls_back_to_cover_without_losing_selection(vo
     settings_store_load(&saved);
     CHECK_EQUAL(NOW_PLAYING_STUDIO, settings_now_playing_style(&saved.settings));
     int refusals = fake_hal_module_refusals(), reads = fake_hal_visual_reads();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     CHECK_EQUAL(refusals, fake_hal_module_refusals());
     CHECK_EQUAL(reads, fake_hal_visual_reads());
     CHECK(refusals <= 1);

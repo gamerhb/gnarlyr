@@ -17,7 +17,8 @@ static int pack_end(void)
 static int native_index(int index)
 {
     return index < APPEARANCE_THEME_COUNT ? index
-           : index >= pack_end() ? THEME_CHAMELEON + index - pack_end() : -1;
+           : index >= pack_end()          ? THEME_CHAMELEON + index - pack_end()
+                                          : -1;
 }
 
 static int count(const void *context)
@@ -140,7 +141,8 @@ static ScreenAction select_theme(void *context, int index)
     }
     if (builtin >= 0) {
         default_theme_set_appearance(picker->screens->context.styled_theme,
-            builtin < APPEARANCE_THEME_COUNT ? (AppearanceTheme)builtin : APPEARANCE_NEON_NOIR);
+                                     builtin < APPEARANCE_THEME_COUNT ? (AppearanceTheme)builtin
+                                                                      : APPEARANCE_NEON_NOIR);
     }
     return screen_action_pop();
 }
@@ -165,8 +167,9 @@ static void enter(void *context, uint32_t now_ms)
         runtime->saved_base = (uint8_t)picker->screens->context.settings->settings.appearance;
     }
     theme_catalog_scan(theme_picker_catalog());
-    int selected = runtime->saved_base < THEME_CHAMELEON ? runtime->saved_base
-                   : pack_end() + runtime->saved_base - THEME_CHAMELEON;
+    int selected = runtime->saved_base < THEME_CHAMELEON
+                       ? runtime->saved_base
+                       : pack_end() + runtime->saved_base - THEME_CHAMELEON;
     for (unsigned at = 0; at < theme_picker_catalog()->count; at++) {
         if (theme_picker_catalog()->entries[at].valid &&
             theme_catalog_same_id(runtime->saved_id, theme_picker_catalog()->entries[at].id)) {

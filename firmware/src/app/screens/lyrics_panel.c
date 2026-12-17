@@ -17,8 +17,7 @@ static bool sidecar_path(LyricsPanel *panel, const Library *library, uint16_t tr
     LibraryTrack record;
     panel->path[0] = '/';
     if (!library_read_track(library, track, &record) ||
-        !library_read_string(library, record.path, panel->path + 1,
-                             sizeof panel->path - 1)) {
+        !library_read_string(library, record.path, panel->path + 1, sizeof panel->path - 1)) {
         return false;
     }
     size_t end = 0;
@@ -115,8 +114,8 @@ void lyrics_panel_follow(LyricsPanel *panel, const Library *library, uint32_t to
         return;
     }
     uint32_t position = status.position_ms;
-    position = UINT32_MAX - position < panel->cue_start_ms ? UINT32_MAX
-                                                           : position + panel->cue_start_ms;
+    position =
+        UINT32_MAX - position < panel->cue_start_ms ? UINT32_MAX : position + panel->cue_start_ms;
     int current = lyrics_current(&panel->index, position);
     int center = (current < 0 ? 0 : current) + panel->scroll;
     center = center < 0 ? 0 : center >= panel->index.count ? panel->index.count - 1 : center;

@@ -136,7 +136,9 @@ static void waveform_uses_newest_ring_samples_and_clears_missing_data(void)
     CHECK_EQUAL(5000, wave[0]);
     CHECK_EQUAL(5030, wave[63]);
     audio_visual_waveform((AudioVisualBuffer){0}, wave);
-    for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) CHECK_EQUAL(0, wave[i]);
+    for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+        CHECK_EQUAL(0, wave[i]);
+    }
 }
 
 int main(void)

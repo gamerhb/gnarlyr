@@ -1,5 +1,5 @@
-#include <stddef.h>
 #include "core/audio_visual.h"
+#include <stddef.h>
 
 static int32_t absolute(int32_t value)
 {
@@ -167,12 +167,18 @@ void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL
 {
     uint32_t count = buffer.count < buffer.frames ? buffer.count : buffer.frames;
     if (buffer.words == 0 || count == 0 || buffer.rate == 0) {
-        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) points[i] = 0;
+        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+            points[i] = 0;
+        }
         return;
     }
     uint32_t window = buffer.rate / 100;
-    if (window == 0) window = 1;
-    if (window > count) window = count;
+    if (window == 0) {
+        window = 1;
+    }
+    if (window > count) {
+        window = count;
+    }
     uint32_t start = (uint32_t)(((uint64_t)buffer.first + count - window) % buffer.frames);
     for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
         uint32_t offset = (uint32_t)((uint64_t)i * (window - 1) / (AUDIO_VISUAL_WAVE_POINTS - 1));

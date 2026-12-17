@@ -7370,8 +7370,9 @@ static void check_now_playing_shows(const StyleSwitches *switches)
     CHECK(title_is("Now Playing"));
     CHECK(saved_settings(&settings));
     CHECK_EQUAL(style, settings_now_playing_style(&settings));
-    CHECK_EQUAL(settings_now_playing_uses_lyrics(style) ? SCREEN_MODULE_LYRIC
-                : settings_now_playing_uses_stage(style) ? SCREEN_MODULE_STAGE : SCREEN_MODULE_PLAYING,
+    CHECK_EQUAL(settings_now_playing_uses_lyrics(style)  ? SCREEN_MODULE_LYRIC
+                : settings_now_playing_uses_stage(style) ? SCREEN_MODULE_STAGE
+                                                         : SCREEN_MODULE_PLAYING,
                 (int)fake_hal_loaded_module());
     CHECK(!text_shown("C60"));
     CHECK_EQUAL(style == NOW_PLAYING_VU, text_shown("R"));
@@ -7385,8 +7386,10 @@ static void check_now_playing_shows(const StyleSwitches *switches)
 
 static int style_menu_index(NowPlayingStyle style)
 {
-    return style == NOW_PLAYING_COVER ? 0 : style == NOW_PLAYING_EDGE_TO_EDGE ? 1
-           : style >= NOW_PLAYING_LYRIC_SCOPE ? (int)style : (int)style + 1;
+    return style == NOW_PLAYING_COVER          ? 0
+           : style == NOW_PLAYING_EDGE_TO_EDGE ? 1
+           : style >= NOW_PLAYING_LYRIC_SCOPE  ? (int)style
+                                               : (int)style + 1;
 }
 
 static void switch_style_in_quick_settings(StyleSwitches *switches, NowPlayingStyle style)
@@ -7443,8 +7446,8 @@ static void lyric_scope_follows_sidecar_and_preserves_playback(void)
     start_app_with_library();
     static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n"
                                  "[00:10.00]Third line\n[00:15.00]Fourth line\n";
-    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.LRC",
-                      (const uint8_t *)lyrics, sizeof lyrics - 1);
+    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.LRC", (const uint8_t *)lyrics,
+                      sizeof lyrics - 1);
     play_first_album_track();
     StyleSwitches switches = style_switches_begin();
     switch_style_in_quick_settings(&switches, NOW_PLAYING_LYRIC_SCOPE);
@@ -7495,36 +7498,54 @@ static void lyric_scope_visualizer_samples_only_during_visible_playback(void)
     StyleSwitches switches = style_switches_begin();
     switch_style_in_quick_settings(&switches, NOW_PLAYING_LYRIC_SCOPE);
     int before = fake_hal_visual_reads();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     int reads = fake_hal_visual_reads() - before;
     CHECK(reads >= 3 && reads <= 6);
     Color accent = app_theme()->colors.accent;
     unsigned live = 0, silent = 0;
-    for (int y = 130; y < 190; ++y)
-        for (int x = 170; x < 460; ++x) live += fake_hal_pixel(x, y) == accent;
+    for (int y = 130; y < 190; ++y) {
+        for (int x = 170; x < 460; ++x) {
+            live += fake_hal_pixel(x, y) == accent;
+        }
+    }
     fake_hal_set_visual_buffer((AudioVisualBuffer){0});
-    for (int i = 0; i < 6; ++i) wait_ms(50);
-    for (int y = 130; y < 190; ++y)
-        for (int x = 170; x < 460; ++x) silent += fake_hal_pixel(x, y) == accent;
+    for (int i = 0; i < 6; ++i) {
+        wait_ms(50);
+    }
+    for (int y = 130; y < 190; ++y) {
+        for (int x = 170; x < 460; ++x) {
+            silent += fake_hal_pixel(x, y) == accent;
+        }
+    }
     CHECK(live > silent);
     tap(KEY_PLAY);
     CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
     before = fake_hal_visual_reads();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     CHECK_EQUAL(before, fake_hal_visual_reads());
     tap(KEY_PLAY);
-    for (int i = 0; i < 6; ++i) wait_ms(50);
+    for (int i = 0; i < 6; ++i) {
+        wait_ms(50);
+    }
     CHECK(fake_hal_visual_reads() > before);
     tap(KEY_POWER);
     CHECK(!fake_hal_display_on());
     before = fake_hal_visual_reads();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     CHECK_EQUAL(before, fake_hal_visual_reads());
     tap(KEY_POWER);
     CHECK(fake_hal_display_on());
     tap(KEY_BACK);
     before = fake_hal_visual_reads();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     CHECK_EQUAL(before, fake_hal_visual_reads());
 }
 
@@ -7551,7 +7572,9 @@ static void lyric_visualizer_preferences_select_and_suspend_processing(void)
     StyleSwitches switches = style_switches_begin();
     switch_style_in_quick_settings(&switches, NOW_PLAYING_STUDIO);
     int before = fake_hal_visual_reads();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     CHECK_EQUAL(before, fake_hal_visual_reads());
     CHECK_EQUAL(RED_COVER, fake_hal_pixel(60, 80));
     CHECK(saved_settings(&saved));
@@ -7581,7 +7604,9 @@ static void lyric_visualizer_modes_render_signal_and_skip_off(void)
         fake_hal_set_visual_buffer((AudioVisualBuffer){samples, 512, 480, 512, 44100});
         play_first_album_track();
         int before = fake_hal_visual_reads();
-        for (int i = 0; i < 10; ++i) wait_ms(50);
+        for (int i = 0; i < 10; ++i) {
+            wait_ms(50);
+        }
         if (mode == LYRIC_VISUAL_OFF) {
             CHECK_EQUAL(before, fake_hal_visual_reads());
             continue;
@@ -7589,19 +7614,28 @@ static void lyric_visualizer_modes_render_signal_and_skip_off(void)
         CHECK(fake_hal_visual_reads() > before);
         Color accent = app_theme()->colors.accent;
         unsigned live = 0, silent = 0;
-        for (int y = 130; y < 190; ++y)
-            for (int x = 170; x < 460; ++x) live += fake_hal_pixel(x, y) == accent;
+        for (int y = 130; y < 190; ++y) {
+            for (int x = 170; x < 460; ++x) {
+                live += fake_hal_pixel(x, y) == accent;
+            }
+        }
         fake_hal_set_visual_buffer((AudioVisualBuffer){0});
-        for (int i = 0; i < 6; ++i) wait_ms(50);
-        for (int y = 130; y < 190; ++y)
-            for (int x = 170; x < 460; ++x) silent += fake_hal_pixel(x, y) == accent;
+        for (int i = 0; i < 6; ++i) {
+            wait_ms(50);
+        }
+        for (int y = 130; y < 190; ++y) {
+            for (int x = 170; x < 460; ++x) {
+                silent += fake_hal_pixel(x, y) == accent;
+            }
+        }
         CHECK(live > silent);
     }
 }
 
 static void lyric_layout_geometry_stays_inside_content(void)
 {
-    for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT_FLIPPED; ++orientation) {
+    for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT_FLIPPED;
+         ++orientation) {
         for (int size = TEXT_SIZE_SMALL; size <= TEXT_SIZE_LARGE; ++size) {
             Theme theme = ECHO_THEME;
             default_theme_set_orientation(&theme, (Orientation)orientation);
@@ -7612,22 +7646,27 @@ static void lyric_layout_geometry_stays_inside_content(void)
             content.height -= lift;
             for (int preset = NOW_PLAYING_LYRIC_SCOPE; preset <= NOW_PLAYING_STUDIO; ++preset) {
                 for (int mode = LYRIC_VISUAL_PRESET; mode < LYRIC_VISUAL_COUNT; ++mode) {
-                    LyricLayout f = now_playing_lyric_layout(&theme, content, (NowPlayingStyle)preset,
-                                                            (LyricVisualizerMode)mode);
-                    Rect regions[] = {f.art, f.title, f.artist, f.format, f.lyrics,
-                                      f.visual, f.progress, f.times};
+                    LyricLayout f = now_playing_lyric_layout(
+                        &theme, content, (NowPlayingStyle)preset, (LyricVisualizerMode)mode);
+                    Rect regions[] = {f.art,    f.title,  f.artist,   f.format,
+                                      f.lyrics, f.visual, f.progress, f.times};
                     for (unsigned i = 0; i < sizeof regions / sizeof regions[0]; ++i) {
                         Rect r = regions[i];
                         CHECK(r.width >= 0 && r.height >= 0);
-                        if (rect_is_empty(r)) continue;
+                        if (rect_is_empty(r)) {
+                            continue;
+                        }
                         CHECK(r.x >= content.x && r.y >= content.y);
                         CHECK(r.x + r.width <= content.x + content.width);
                         CHECK(r.y + r.height <= content.y + content.height);
-                        for (unsigned j = 0; j < i; ++j)
+                        for (unsigned j = 0; j < i; ++j) {
                             CHECK(rect_is_empty(rect_intersection(r, regions[j])));
+                        }
                     }
                     CHECK(f.lyrics.height >= 3 * font_line_height(theme.fonts.small));
-                    if (mode == LYRIC_VISUAL_OFF) CHECK(rect_is_empty(f.visual));
+                    if (mode == LYRIC_VISUAL_OFF) {
+                        CHECK(rect_is_empty(f.visual));
+                    }
                 }
             }
         }
@@ -7657,7 +7696,8 @@ static void chameleon_background_preference_changes_actual_pixels(void)
         Color top = fake_hal_pixel(x, content.y);
         Color bottom = fake_hal_pixel(x, content.y + content.height - 1);
         CHECK_EQUAL(app_theme()->colors.background, top);
-        CHECK_EQUAL(solid ? app_theme()->colors.background : app_theme()->colors.backdrop_bottom, bottom);
+        CHECK_EQUAL(solid ? app_theme()->colors.background : app_theme()->colors.backdrop_bottom,
+                    bottom);
         CHECK((top == bottom) == (solid != 0));
     }
 }
@@ -7667,8 +7707,8 @@ static void lyric_preset_portrait(NowPlayingStyle preset, TextSize size)
     start_app_with_library();
     static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n"
                                  "[00:10.00]Third line\n";
-    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc",
-                      (const uint8_t *)lyrics, sizeof lyrics - 1);
+    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc", (const uint8_t *)lyrics,
+                      sizeof lyrics - 1);
     SettingsStore store;
     settings_store_load(&store);
     store.settings.orientation = ORIENTATION_PORTRAIT;
@@ -7684,7 +7724,9 @@ static void lyric_preset_portrait(NowPlayingStyle preset, TextSize size)
     CHECK(title_is("Now Playing"));
     fake_hal_audio_set_position(6000);
     text_spy_reset();
-    for (int i = 0; i < 10; ++i) wait_ms(50);
+    for (int i = 0; i < 10; ++i) {
+        wait_ms(50);
+    }
     CHECK(text_shown("First line"));
     CHECK(text_shown("Second line"));
     CHECK(text_shown("Third line"));
@@ -7709,17 +7751,19 @@ static void lyric_presets_switch_with_art_and_lyrics(void)
 {
     start_app_with_library();
     static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n";
-    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc",
-                      (const uint8_t *)lyrics, sizeof lyrics - 1);
+    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc", (const uint8_t *)lyrics,
+                      sizeof lyrics - 1);
     play_first_album_track();
     StyleSwitches switches = style_switches_begin();
     const NowPlayingStyle presets[] = {NOW_PLAYING_HYBRID, NOW_PLAYING_STUDIO,
-                                      NOW_PLAYING_LYRIC_SCOPE, NOW_PLAYING_COVER};
+                                       NOW_PLAYING_LYRIC_SCOPE, NOW_PLAYING_COVER};
     for (unsigned i = 0; i < sizeof presets / sizeof presets[0]; ++i) {
         switch_style_in_quick_settings(&switches, presets[i]);
         fake_hal_audio_set_position(6000);
         text_spy_reset();
-        for (int j = 0; j < 10; ++j) wait_ms(50);
+        for (int j = 0; j < 10; ++j) {
+            wait_ms(50);
+        }
         if (settings_now_playing_uses_lyrics(presets[i])) {
             CHECK(text_shown("Second line"));
             CHECK_EQUAL(RED_COVER, fake_hal_pixel(60, 80));
@@ -7741,7 +7785,9 @@ static void quick_settings_switches_every_now_playing_style_pair_while_paused(vo
 {
     for (int from = 0; from < NOW_PLAYING_STYLE_COUNT; ++from) {
         for (int to = 0; to < NOW_PLAYING_STYLE_COUNT; ++to) {
-            if (from == to) continue;
+            if (from == to) {
+                continue;
+            }
             start_app_with_library();
             play_first_album_track();
             StyleSwitches switches = style_switches_begin();
@@ -8437,8 +8483,8 @@ static void palette_module_restores_lyric_screen_and_handles_refusal(void)
         settings_set_now_playing_style(&store.settings, NOW_PLAYING_LYRIC_SCOPE);
         CHECK(settings_store_save(&store));
         static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n";
-        fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc",
-                          (const uint8_t *)lyrics, sizeof lyrics - 1);
+        fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc", (const uint8_t *)lyrics,
+                          sizeof lyrics - 1);
         restart_app();
         wait_ms(SPLASH_MS);
         fake_hal_break_module(SCREEN_MODULE_PALETTE, broken != 0);
@@ -8452,7 +8498,9 @@ static void palette_module_restores_lyric_screen_and_handles_refusal(void)
         int plays = fake_hal_audio_play_count(), releases = fake_hal_audio_release_count();
         fake_hal_audio_set_position(6000);
         text_spy_reset();
-        for (int i = 0; i < 10; ++i) wait_ms(50);
+        for (int i = 0; i < 10; ++i) {
+            wait_ms(50);
+        }
         CHECK(text_shown("Second line"));
         CHECK_EQUAL(loads, fake_hal_module_loads());
         CHECK_EQUAL(refusals, fake_hal_module_refusals());
