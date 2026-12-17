@@ -7599,6 +7599,69 @@ static void lyric_visualizer_modes_render_signal_and_skip_off(void)
     }
 }
 
+static void lyric_layout_geometry_stays_inside_content(void)
+{
+    for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT_FLIPPED; ++orientation) {
+        for (int size = TEXT_SIZE_SMALL; size <= TEXT_SIZE_LARGE; ++size) {
+            Theme theme = ECHO_THEME;
+            default_theme_set_orientation(&theme, (Orientation)orientation);
+            default_theme_set_text_size(&theme, (TextSize)size);
+            Rect content = theme_content_area(&theme);
+            int lift = now_playing_title_lift(&theme);
+            content.y += lift;
+            content.height -= lift;
+            for (int preset = NOW_PLAYING_LYRIC_SCOPE; preset <= NOW_PLAYING_STUDIO; ++preset) {
+                for (int mode = LYRIC_VISUAL_PRESET; mode < LYRIC_VISUAL_COUNT; ++mode) {
+                    LyricLayout f = now_playing_lyric_layout(&theme, content, (NowPlayingStyle)preset,
+                                                            (LyricVisualizerMode)mode);
+                    Rect regions[] = {f.art, f.title, f.artist, f.format, f.lyrics,
+                                      f.visual, f.progress, f.times};
+                    for (unsigned i = 0; i < sizeof regions / sizeof regions[0]; ++i) {
+                        Rect r = regions[i];
+                        CHECK(r.width >= 0 && r.height >= 0);
+                        if (rect_is_empty(r)) continue;
+                        CHECK(r.x >= content.x && r.y >= content.y);
+                        CHECK(r.x + r.width <= content.x + content.width);
+                        CHECK(r.y + r.height <= content.y + content.height);
+                        for (unsigned j = 0; j < i; ++j)
+                            CHECK(rect_is_empty(rect_intersection(r, regions[j])));
+                    }
+                    CHECK(f.lyrics.height >= 3 * font_line_height(theme.fonts.small));
+                    if (mode == LYRIC_VISUAL_OFF) CHECK(rect_is_empty(f.visual));
+                }
+            }
+        }
+    }
+}
+
+static void chameleon_background_preference_changes_actual_pixels(void)
+{
+    for (int solid = 0; solid <= 1; ++solid) {
+        open_theme_with_a_saved_graphite_palette();
+        move_down(APPEARANCE_THEME_COUNT + 1);
+        tap(KEY_PLAY);
+        SettingsStore store;
+        settings_store_load(&store);
+        store.settings.chameleon_solid = solid != 0;
+        store.settings.lyric_visualizer = LYRIC_VISUAL_OFF;
+        settings_set_now_playing_style(&store.settings, NOW_PLAYING_LYRIC_SCOPE);
+        CHECK(settings_store_save(&store));
+        restart_app();
+        wait_ms(SPLASH_MS);
+        play_first_album_track();
+        wait_ms(SLIDE_DURATION_MS);
+        step();
+        CHECK_EQUAL(UINT8_MAX - 1, app_theme()->appearance);
+        Rect content = theme_content_area(app_theme());
+        int x = content.width - 1;
+        Color top = fake_hal_pixel(x, content.y);
+        Color bottom = fake_hal_pixel(x, content.y + content.height - 1);
+        CHECK_EQUAL(app_theme()->colors.background, top);
+        CHECK_EQUAL(solid ? app_theme()->colors.background : app_theme()->colors.backdrop_bottom, bottom);
+        CHECK((top == bottom) == (solid != 0));
+    }
+}
+
 static void lyric_preset_portrait(NowPlayingStyle preset, TextSize size)
 {
     start_app_with_library();
@@ -11117,6 +11180,8 @@ int main(void)
         TEST_CASE(lyric_visualizer_modes_render_signal_and_skip_off),
         TEST_CASE(lyric_presets_switch_with_art_and_lyrics),
         TEST_CASE(lyric_presets_portrait_and_large_text),
+        TEST_CASE(lyric_layout_geometry_stays_inside_content),
+        TEST_CASE(chameleon_background_preference_changes_actual_pixels),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_playing),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_paused),
         TEST_CASE(a_style_chosen_in_quick_settings_is_kept_across_a_restart),

@@ -142,3 +142,9 @@ void now_playing_screen_attach(NowPlayingScreen *now_playing);
 void now_playing_fallback_attach(NowPlayingScreen *now_playing);
 int now_playing_title_lift(const Theme *theme);
 NowPlayingFrame now_playing_frame(const Theme *theme, bool stage);
+
+typedef struct LyricLayout {
+    Rect art, title, artist, format, lyrics, visual, progress, times;
+} LyricLayout;
+LyricLayout now_playing_lyric_layout(const Theme *theme, Rect content, NowPlayingStyle preset,
+                                     LyricVisualizerMode mode);

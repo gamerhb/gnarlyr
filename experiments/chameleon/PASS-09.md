@@ -1,0 +1,10 @@
+# Pass 09 — layout geometry and actual native renderer captures
+Base 72f15e7a6b56b00527fedfd45f5ccd521401b91b.
+
+Extracted shared LyricLayout geometry used by the actual renderer. Test covers 189 combinations (3 orientations, 3 text sizes, 3 lyric presets, 7 visualizer modes) with the stock theme metrics: nonnegative rectangles, containment, pairwise nonoverlap, space for three lyric rows and empty visualizer when Off. Additional live app test compares background endpoint pixels for both solid and gradient Chameleon. Nine focused native application cases passed on host Clang/UBSan, including seven prior regressions. All three modified source blob hashes match tested local files. Test selection and capture instrumentation were temporary and restored.
+
+Captured actual native C renderer framebuffers for six layout/orientation combinations using synthetic album art, test track and synthetic PCM with the fake HAL. No SVG approximation. Captures exposed excessively short landscape Studio spectrum; moved technical metadata under the smaller cover in landscape, freeing vertical space in the right column. Geometry and focused tests rerun after correction. Fixture art restored. These captures are not physical device or SDL screenshots. No audio decode or hardware performance claim.
+
+Visualizer drawing skips strips outside its rectangle and requests animation redraw only when selected band values/waveform or playback identity/mode changes. Adds 128 bytes of temporary waveform stack storage, no permanent state growth. Does not implement independent dirty-rectangle dispatch; changing data still requests a regular frame. Actual ARM timing, stack and memory budgets remain unverified.
+
+Next: inspect final layout frames, improve current lyric distinction and palette visual quality, add remaining optional preferences only after memory budgets established. Full regression suite, all style-pair switches, SDL, ARM image and actual device acceptance remain pending. No flashable image produced.
