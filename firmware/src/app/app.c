@@ -1692,8 +1692,9 @@ static void compose_toast(void)
 static void animate(FrameDrawer drawer, const void *owner, bool visible, uint32_t now_ms)
 {
     NowPlayingScreen *playing = &app.screens.now_playing;
+    NowPlayingStyle style = settings_now_playing_style(&app.settings.settings);
     if (owner == &playing->screen &&
-        settings_now_playing_uses_stage(settings_now_playing_style(&app.settings.settings)) &&
+        (settings_now_playing_uses_stage(style) || style == NOW_PLAYING_LYRIC_SCOPE) &&
         now_playing_owned() && playing->config.cassette_animate != NULL) {
         app.render_wanted |= playing->config.cassette_animate(playing, &app.frame_diff, visible);
         return;

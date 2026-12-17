@@ -19,19 +19,33 @@ PlayingStyleWork *playing_work_styles(void)
     return styles;
 }
 
-_Static_assert(sizeof(LyricsPanel) <= sizeof(((PlayingModuleWork *)0)->as.shuffle),
-               "Lyrics panel fits existing playing scratch");
+_Static_assert(sizeof(LyricVisualWork) <= 6144, "Bound combined lyric/visual scratch");
 
 LyricsPanel *playing_work_lyrics(void)
 {
-    if (playing_module_work.owner != PLAYING_WORK_LYRICS) {
-        playing_module_work.owner = PLAYING_WORK_LYRICS;
-        lyrics_panel_reset(&playing_module_work.as.lyrics);
-    }
-    return &playing_module_work.as.lyrics;
+    return &playing_work_lyric_visual()->lyrics;
 }
 
 const LyricsPanel *playing_work_current_lyrics(void)
 {
-    return playing_module_work.owner == PLAYING_WORK_LYRICS ? &playing_module_work.as.lyrics : NULL;
+    const LyricVisualWork *work = playing_work_current_visual();
+    return work != NULL ? &work->lyrics : NULL;
+}
+
+LyricVisualWork *playing_work_lyric_visual(void)
+{
+    LyricVisualWork *work = &playing_module_work.as.lyric_visual;
+    if (playing_module_work.owner != PLAYING_WORK_LYRICS) {
+        playing_module_work.owner = PLAYING_WORK_LYRICS;
+        lyrics_panel_reset(&work->lyrics);
+        work->active = false;
+        for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) work->bands[i] = 0;
+        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) work->wave[i] = 0;
+    }
+    return work;
+}
+
+const LyricVisualWork *playing_work_current_visual(void)
+{
+    return playing_module_work.owner == PLAYING_WORK_LYRICS ? &playing_module_work.as.lyric_visual : NULL;
 }

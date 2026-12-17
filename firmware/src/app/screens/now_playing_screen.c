@@ -14,6 +14,7 @@
 #include "fonts/fonts.h"
 #include "gfx/image.h"
 #include "hal/power.h"
+#include "hal/audio.h"
 #include "home_art.h"
 #include "neon_art.h"
 #include "playing_work.h"
@@ -357,6 +358,11 @@ static void enter(void *context, uint32_t now_ms)
     now_playing->has_text = false;
     now_playing->destination = NULL;
     now_playing->feedback = NOW_PLAYING_FEEDBACK_NONE;
+    if (settings_now_playing_style(now_playing->config.settings) == NOW_PLAYING_LYRIC_SCOPE) {
+        LyricVisualWork *work = playing_work_lyric_visual();
+        lyrics_panel_reset(&work->lyrics);
+        work->active = false;
+    }
     refresh(now_playing, now_ms);
 }
 
@@ -937,7 +943,65 @@ static NowPlayingFrame edge_to_edge_frame(const Theme *theme)
                              {column, high - 24, width, 22}};
 }
 
-/* Native first layout; visualizer region will be added in the next pass. */
+/* Sample once per 100 ms, only when the animation hook sees a visible screen. */
+static bool lyric_scope_animate(NowPlayingScreen *np, FrameDiff *diff, bool visible)
+{
+    (void)diff;
+    LyricVisualWork *work = playing_work_lyric_visual();
+    if (!visible || !np->status.has_track || np->status.state != PLAYER_PLAYING) {
+        bool changed = work->active;
+        work->active = false;
+        return visible && changed;
+    }
+    uint32_t token = player_token(np->config.player);
+    if (work->active && work->token == token &&
+        np->now_ms - work->updated_ms < AUDIO_VISUAL_FRAME_MS) return false;
+    AudioVisualBuffer buffer = hal_audio_visual_buffer();
+    AudioVisualLevels levels = audio_visual_measure(&work->fft, buffer, true);
+    for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) work->bands[i] = levels.band[i];
+    audio_visual_waveform(buffer, work->wave);
+    work->token = token;
+    work->updated_ms = np->now_ms;
+    work->active = true;
+    return true;
+}
+
+static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect area)
+{
+    if (area.height < 8 || area.width < AUDIO_VISUAL_BANDS * 2) return;
+    const Theme *theme = np->config.theme;
+    const LyricVisualWork *work = playing_work_current_visual();
+    bool active = work != NULL && work->active && work->token == player_token(np->config.player) &&
+                  np->status.state == PLAYER_PLAYING;
+    int bars_height = area.height * 2 / 3;
+    int bars_bottom = area.y + bars_height;
+    for (int i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
+        int left = area.x + i * area.width / AUDIO_VISUAL_BANDS;
+        int right = area.x + (i + 1) * area.width / AUDIO_VISUAL_BANDS - 1;
+        int height = active ? work->bands[i] * bars_height / 255 : 0;
+        if (height > 0) canvas_fill_rect(canvas, (Rect){left, bars_bottom - height, right - left, height}, theme->colors.accent);
+    }
+    int wave_top = bars_bottom + 2;
+    int wave_height = area.y + area.height - wave_top;
+    if (wave_height < 2) return;
+    int mid = wave_top + wave_height / 2;
+    int amplitude = (wave_height - 1) / 2;
+    int previous_x = area.x, previous_y = mid;
+    for (int i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+        int x = area.x + i * (area.width - 1) / (AUDIO_VISUAL_WAVE_POINTS - 1);
+        int y = mid - (active ? (int)work->wave[i] * amplitude / 32768 : 0);
+        if (i == 0) previous_y = y;
+        /* One horizontal segment and one vertical connector, clipped by Canvas. */
+        canvas_fill_rect(canvas, (Rect){previous_x, previous_y, x - previous_x + 1, 1}, theme->colors.accent);
+        int top = y < previous_y ? y : previous_y;
+        int height = y < previous_y ? previous_y - y : y - previous_y;
+        canvas_fill_rect(canvas, (Rect){x, top, 1, height + 1}, theme->colors.accent);
+        previous_x = x;
+        previous_y = y;
+    }
+}
+
+/* Album art, three lyric lines, combined visualizer and the existing transport. */
 static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect content)
 {
     const Theme *theme = np->config.theme;
@@ -973,6 +1037,12 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
                (Label){{x, y, w, small}, np->artist});
     y += small + 3;
     int lyrics_end = bottom - transport - pad / 2;
+    int available = lyrics_end - y - 3 * small - 4;
+    int visual_height = portrait ? 78 : 38;
+    if (visual_height > available) visual_height = available;
+    if (visual_height < 8) visual_height = 0;
+    Rect visual = {x, lyrics_end - visual_height, w, visual_height};
+    if (visual_height > 0) lyrics_end = visual.y - 4;
     const LyricsPanel *panel = playing_work_current_lyrics();
     if (panel != NULL && panel->ready && panel->index.count > 0) {
         Rect lines = {x, y, w, lyrics_end - y};
@@ -988,6 +1058,7 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
         label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
                    (Label){{x, y, w, lyrics_end - y}, i18n_text(STR_NO_LYRICS)});
     }
+    draw_lyric_visual(np, canvas, visual);
     Rect progress = {pad, bottom - transport, width, 3};
     Rect times = {pad, progress.y + 5, width, small};
     draw_progress(np, canvas, progress);
@@ -1069,6 +1140,9 @@ static void attach(NowPlayingScreen *now_playing)
     now_playing->screen.handle_key = handle_key;
     now_playing->screen.update = update;
     now_playing->screen.draw = draw;
+    if (style_of(now_playing) == NOW_PLAYING_LYRIC_SCOPE) {
+        now_playing->config.cassette_animate = lyric_scope_animate;
+    }
     now_playing->screen.untitled_header = false;
     now_playing->screen.full_screen =
         edge_to_edge(now_playing) || (style_of(now_playing) == NOW_PLAYING_CASSETTE &&

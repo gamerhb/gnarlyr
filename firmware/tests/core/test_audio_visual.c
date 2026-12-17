@@ -122,9 +122,28 @@ static void the_bass_level_follows_low_tones_and_ignores_treble(void)
         0, audio_visual_measure(&work, (AudioVisualBuffer){words, 512, 0, 512, 44100}, false).bass);
 }
 
+static void waveform_uses_newest_ring_samples_and_clears_missing_data(void)
+{
+    int16_t wave[AUDIO_VISUAL_WAVE_POINTS];
+    for (unsigned i = 0; i < 512; ++i) {
+        words[2 * i] = (uint32_t)(int32_t)(i * 40) << 16;
+        words[2 * i + 1] = (uint32_t)(int32_t)(-(int)i * 20) << 16;
+    }
+    /* Oldest frame 480, 96 available: newest 64 wrap to frame 63. */
+    audio_visual_waveform((AudioVisualBuffer){words, 512, 480, 96, 6400}, wave);
+    CHECK_EQUAL(0, wave[0]);
+    CHECK_EQUAL(630, wave[63]);
+    audio_visual_waveform((AudioVisualBuffer){words, 512, 500, 4, 44100}, wave);
+    CHECK_EQUAL(5000, wave[0]);
+    CHECK_EQUAL(5030, wave[63]);
+    audio_visual_waveform((AudioVisualBuffer){0}, wave);
+    for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) CHECK_EQUAL(0, wave[i]);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
+        TEST_CASE(waveform_uses_newest_ring_samples_and_clears_missing_data),
         TEST_CASE(fft_matches_a_double_dft_for_every_bin),
         TEST_CASE(ballistics_match_a_300_ms_reference_with_small_overshoot),
         TEST_CASE(logarithmic_bands_cover_each_positive_bin_once),

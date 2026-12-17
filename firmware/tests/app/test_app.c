@@ -7481,6 +7481,53 @@ static void lyric_scope_follows_sidecar_and_preserves_playback(void)
     CHECK(text_shown("No timed lyrics"));
 }
 
+static void lyric_scope_visualizer_samples_only_during_visible_playback(void)
+{
+    static uint32_t samples[512 * 2];
+    start_app_with_library();
+    for (unsigned i = 0; i < 512; ++i) {
+        int32_t sample = (i % 32 < 16 ? 16000 : -16000);
+        samples[2 * i] = (uint32_t)sample << 16;
+        samples[2 * i + 1] = (uint32_t)sample << 16;
+    }
+    fake_hal_set_visual_buffer((AudioVisualBuffer){samples, 512, 480, 512, 44100});
+    play_first_album_track();
+    StyleSwitches switches = style_switches_begin();
+    switch_style_in_quick_settings(&switches, NOW_PLAYING_LYRIC_SCOPE);
+    int before = fake_hal_visual_reads();
+    for (int i = 0; i < 10; ++i) wait_ms(50);
+    int reads = fake_hal_visual_reads() - before;
+    CHECK(reads >= 3 && reads <= 6);
+    Color accent = app_theme()->colors.accent;
+    unsigned live = 0, silent = 0;
+    for (int y = 130; y < 190; ++y)
+        for (int x = 170; x < 460; ++x) live += fake_hal_pixel(x, y) == accent;
+    fake_hal_set_visual_buffer((AudioVisualBuffer){0});
+    for (int i = 0; i < 6; ++i) wait_ms(50);
+    for (int y = 130; y < 190; ++y)
+        for (int x = 170; x < 460; ++x) silent += fake_hal_pixel(x, y) == accent;
+    CHECK(live > silent);
+    tap(KEY_PLAY);
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+    before = fake_hal_visual_reads();
+    for (int i = 0; i < 10; ++i) wait_ms(50);
+    CHECK_EQUAL(before, fake_hal_visual_reads());
+    tap(KEY_PLAY);
+    for (int i = 0; i < 6; ++i) wait_ms(50);
+    CHECK(fake_hal_visual_reads() > before);
+    tap(KEY_POWER);
+    CHECK(!fake_hal_display_on());
+    before = fake_hal_visual_reads();
+    for (int i = 0; i < 10; ++i) wait_ms(50);
+    CHECK_EQUAL(before, fake_hal_visual_reads());
+    tap(KEY_POWER);
+    CHECK(fake_hal_display_on());
+    tap(KEY_BACK);
+    before = fake_hal_visual_reads();
+    for (int i = 0; i < 10; ++i) wait_ms(50);
+    CHECK_EQUAL(before, fake_hal_visual_reads());
+}
+
 static void lyric_scope_portrait_renders_art_and_timed_text(void)
 {
     start_app_with_library();
@@ -7502,7 +7549,7 @@ static void lyric_scope_portrait_renders_art_and_timed_text(void)
     CHECK(title_is("Now Playing"));
     fake_hal_audio_set_position(6000);
     text_spy_reset();
-    wait_ms(500);
+    for (int i = 0; i < 10; ++i) wait_ms(50);
     CHECK(text_shown("First line"));
     CHECK(text_shown("Second line"));
     CHECK(text_shown("Third line"));
@@ -10957,6 +11004,7 @@ int main(void)
         TEST_CASE(holding_play_on_an_album_adds_it_to_favorites),
         TEST_CASE(menu_on_now_playing_opens_quick_settings),
         TEST_CASE(lyric_scope_follows_sidecar_and_preserves_playback),
+        TEST_CASE(lyric_scope_visualizer_samples_only_during_visible_playback),
         TEST_CASE(lyric_scope_portrait_renders_art_and_timed_text),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_playing),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_paused),

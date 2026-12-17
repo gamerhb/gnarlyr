@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "core/audio_visual.h"
 
 static int32_t absolute(int32_t value)
@@ -160,4 +161,24 @@ AudioVisualLevels audio_visual_measure(AudioVisualWork *work, AudioVisualBuffer 
         bands(work, &levels);
     }
     return levels;
+}
+
+void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL_WAVE_POINTS])
+{
+    uint32_t count = buffer.count < buffer.frames ? buffer.count : buffer.frames;
+    if (buffer.words == 0 || count == 0 || buffer.rate == 0) {
+        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) points[i] = 0;
+        return;
+    }
+    uint32_t window = buffer.rate / 100;
+    if (window == 0) window = 1;
+    if (window > count) window = count;
+    uint32_t start = (uint32_t)(((uint64_t)buffer.first + count - window) % buffer.frames);
+    for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+        uint32_t offset = (uint32_t)((uint64_t)i * (window - 1) / (AUDIO_VISUAL_WAVE_POINTS - 1));
+        uint32_t frame = (uint32_t)(((uint64_t)start + offset) % buffer.frames);
+        int32_t left = (int32_t)buffer.words[(size_t)frame * 2] >> 16;
+        int32_t right = (int32_t)buffer.words[(size_t)frame * 2 + 1] >> 16;
+        points[i] = (int16_t)((left + right) / 2);
+    }
 }

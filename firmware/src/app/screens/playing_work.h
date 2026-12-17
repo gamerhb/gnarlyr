@@ -46,12 +46,22 @@ typedef struct PlayingStyleWork {
     } neon;
 } PlayingStyleWork;
 
+typedef struct LyricVisualWork {
+    LyricsPanel lyrics;
+    AudioVisualWork fft;
+    uint8_t bands[AUDIO_VISUAL_BANDS];
+    int16_t wave[AUDIO_VISUAL_WAVE_POINTS];
+    uint32_t token;
+    uint32_t updated_ms;
+    bool active;
+} LyricVisualWork;
+
 typedef struct PlayingModuleWork {
     uint8_t owner;
     union {
         Color shuffle[PLAYING_SHUFFLE_SIZE * PLAYING_SHUFFLE_SIZE];
         PlayingStyleWork styles;
-        LyricsPanel lyrics;
+        LyricVisualWork lyric_visual;
     } as;
 } PlayingModuleWork;
 
@@ -61,3 +71,5 @@ bool playing_work_claim_shuffle(void);
 PlayingStyleWork *playing_work_styles(void);
 LyricsPanel *playing_work_lyrics(void);
 const LyricsPanel *playing_work_current_lyrics(void);
+LyricVisualWork *playing_work_lyric_visual(void);
+const LyricVisualWork *playing_work_current_visual(void);
