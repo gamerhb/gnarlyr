@@ -1499,6 +1499,23 @@ static void edge_to_edge_now_playing_style_round_trips_and_keeps_older_bits_clea
     CHECK_EQUAL(0x80, bytes[EXTENSION_FIELD + 14]);
 }
 
+static void lyric_presets_round_trip_all_three_style_bits(void)
+{
+    for (int style = NOW_PLAYING_LYRIC_SCOPE; style < NOW_PLAYING_STYLE_COUNT; ++style) {
+        Settings original = settings_defaults();
+        original.hide_status_logo = true;
+        settings_set_now_playing_style(&original, (NowPlayingStyle)style);
+        uint8_t bytes[SETTINGS_FILE_SIZE];
+        settings_encode(&original, bytes);
+        Settings decoded;
+        CHECK(settings_decode(bytes, sizeof bytes, &decoded));
+        CHECK_EQUAL(style, settings_now_playing_style(&decoded));
+        CHECK(decoded.hide_status_logo);
+        CHECK(settings_now_playing_uses_lyrics((NowPlayingStyle)style));
+        CHECK(!settings_now_playing_uses_stage((NowPlayingStyle)style));
+    }
+}
+
 static void battery_care_owns_only_e14_bits_three_and_four(void)
 {
     for (int filter = 0; filter < DAC_FILTER_COUNT; filter++) {
@@ -1715,6 +1732,7 @@ int main(void)
         TEST_CASE(safe_start_volume_never_raises_the_volume),
         TEST_CASE(safe_start_volume_off_keeps_the_volume),
         TEST_CASE(edge_to_edge_now_playing_style_round_trips_and_keeps_older_bits_clear),
+        TEST_CASE(lyric_presets_round_trip_all_three_style_bits),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

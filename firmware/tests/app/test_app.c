@@ -7528,7 +7528,7 @@ static void lyric_scope_visualizer_samples_only_during_visible_playback(void)
     CHECK_EQUAL(before, fake_hal_visual_reads());
 }
 
-static void lyric_scope_portrait_renders_art_and_timed_text(void)
+static void lyric_preset_portrait(NowPlayingStyle preset, TextSize size)
 {
     start_app_with_library();
     static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n"
@@ -7538,7 +7538,8 @@ static void lyric_scope_portrait_renders_art_and_timed_text(void)
     SettingsStore store;
     settings_store_load(&store);
     store.settings.orientation = ORIENTATION_PORTRAIT;
-    settings_set_now_playing_style(&store.settings, NOW_PLAYING_LYRIC_SCOPE);
+    store.settings.text_size = size;
+    settings_set_now_playing_style(&store.settings, preset);
     uint8_t bytes[SETTINGS_FILE_SIZE];
     settings_encode(&store.settings, bytes);
     CHECK(hal_internal_file_write(SETTINGS_STORE_PATH, bytes, sizeof bytes));
@@ -7555,6 +7556,41 @@ static void lyric_scope_portrait_renders_art_and_timed_text(void)
     CHECK(text_shown("Third line"));
     CHECK_EQUAL(RED_COVER, fake_hal_pixel(111, 100));
     CHECK(drew_the_bottom_of_a_portrait_screen());
+}
+
+static void lyric_scope_portrait_renders_art_and_timed_text(void)
+{
+    lyric_preset_portrait(NOW_PLAYING_LYRIC_SCOPE, TEXT_SIZE_MEDIUM);
+}
+
+static void lyric_presets_portrait_and_large_text(void)
+{
+    lyric_preset_portrait(NOW_PLAYING_HYBRID, TEXT_SIZE_MEDIUM);
+    lyric_preset_portrait(NOW_PLAYING_STUDIO, TEXT_SIZE_MEDIUM);
+    lyric_preset_portrait(NOW_PLAYING_HYBRID, TEXT_SIZE_LARGE);
+    lyric_preset_portrait(NOW_PLAYING_STUDIO, TEXT_SIZE_LARGE);
+}
+
+static void lyric_presets_switch_with_art_and_lyrics(void)
+{
+    start_app_with_library();
+    static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n";
+    fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc",
+                      (const uint8_t *)lyrics, sizeof lyrics - 1);
+    play_first_album_track();
+    StyleSwitches switches = style_switches_begin();
+    const NowPlayingStyle presets[] = {NOW_PLAYING_HYBRID, NOW_PLAYING_STUDIO,
+                                      NOW_PLAYING_LYRIC_SCOPE, NOW_PLAYING_COVER};
+    for (unsigned i = 0; i < sizeof presets / sizeof presets[0]; ++i) {
+        switch_style_in_quick_settings(&switches, presets[i]);
+        fake_hal_audio_set_position(6000);
+        text_spy_reset();
+        for (int j = 0; j < 10; ++j) wait_ms(50);
+        if (settings_now_playing_uses_lyrics(presets[i])) {
+            CHECK(text_shown("Second line"));
+            CHECK_EQUAL(RED_COVER, fake_hal_pixel(60, 80));
+        }
+    }
 }
 
 static void quick_settings_switches_every_now_playing_style_pair_while_playing(void)
@@ -11006,6 +11042,8 @@ int main(void)
         TEST_CASE(lyric_scope_follows_sidecar_and_preserves_playback),
         TEST_CASE(lyric_scope_visualizer_samples_only_during_visible_playback),
         TEST_CASE(lyric_scope_portrait_renders_art_and_timed_text),
+        TEST_CASE(lyric_presets_switch_with_art_and_lyrics),
+        TEST_CASE(lyric_presets_portrait_and_large_text),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_playing),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_paused),
         TEST_CASE(a_style_chosen_in_quick_settings_is_kept_across_a_restart),

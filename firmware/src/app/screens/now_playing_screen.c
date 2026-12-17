@@ -358,7 +358,7 @@ static void enter(void *context, uint32_t now_ms)
     now_playing->has_text = false;
     now_playing->destination = NULL;
     now_playing->feedback = NOW_PLAYING_FEEDBACK_NONE;
-    if (settings_now_playing_style(now_playing->config.settings) == NOW_PLAYING_LYRIC_SCOPE) {
+    if (settings_now_playing_uses_lyrics(settings_now_playing_style(now_playing->config.settings))) {
         LyricVisualWork *work = playing_work_lyric_visual();
         lyrics_panel_reset(&work->lyrics);
         work->active = false;
@@ -414,7 +414,7 @@ static void update(void *context, uint32_t now_ms)
         now_playing->flip_prompted = true;
         now_playing->destination = now_playing->config.flip;
     }
-    if (style_of(now_playing) == NOW_PLAYING_LYRIC_SCOPE) {
+    if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         LyricsPanel *panel = playing_work_lyrics();
         lyrics_panel_follow(panel, now_playing->config.library,
                             player_token(now_playing->config.player), now_playing->status);
@@ -979,7 +979,20 @@ static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect a
         int left = area.x + i * area.width / AUDIO_VISUAL_BANDS;
         int right = area.x + (i + 1) * area.width / AUDIO_VISUAL_BANDS - 1;
         int height = active ? work->bands[i] * bars_height / 255 : 0;
-        if (height > 0) canvas_fill_rect(canvas, (Rect){left, bars_bottom - height, right - left, height}, theme->colors.accent);
+        if (style_of(np) == NOW_PLAYING_STUDIO) {
+            int step = bars_height >= 30 ? 5 : 3;
+            int cells = bars_height / step;
+            int lit = active ? (work->bands[i] * cells + 127) / 255 : 0;
+            Color dim = color_between(theme->colors.background, theme->colors.accent, 1, 5);
+            for (int cell = 0; cell < cells; ++cell) {
+                canvas_fill_rect(canvas, (Rect){left, bars_bottom - (cell + 1) * step,
+                                                right - left, step - 1},
+                                 cell < lit ? theme->colors.accent : dim);
+            }
+        } else if (height > 0) {
+            canvas_fill_rect(canvas, (Rect){left, bars_bottom - height, right - left, height},
+                             theme->colors.accent);
+        }
     }
     int wave_top = bars_bottom + 2;
     int wave_height = area.y + area.height - wave_top;
@@ -1012,11 +1025,23 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
     int title = font_line_height(theme->fonts.title);
     bool portrait = theme_is_portrait(theme);
     int transport = small + 12;
-    int top = content.y + pad / 2;
-    int side = portrait ? 140 : bottom - transport - top - pad;
-    if (side > width) side = width;
-    if (side > 148) side = 148;
-    Rect art = {portrait ? (content.width - side) / 2 : pad, top, side, side};
+    NowPlayingStyle preset = style_of(np);
+    bool hybrid = preset == NOW_PLAYING_HYBRID;
+    bool studio = preset == NOW_PLAYING_STUDIO;
+    int top = content.y + (hybrid ? 0 : pad / 2);
+    int limit = portrait ? (hybrid ? content.width : studio ? 160 : 140)
+                         : (hybrid ? 190 : studio ? 139 : 148);
+    int side = portrait ? bottom - transport - top - title - (studio ? 5 : 4) * small - 38
+                        : bottom - transport - top - (hybrid ? 0 : pad);
+    int art_width = hybrid && portrait ? content.width : width;
+    if (side > art_width) side = art_width;
+    if (side > limit) side = limit;
+    if (side < 1) side = 1;
+    Rect art = {portrait ? (content.width - side) / 2 : hybrid ? 0 : pad, top, side, side};
+    if (studio) {
+        canvas_fill_rect(canvas, (Rect){art.x - 1, art.y - 1, side + 2, side + 2},
+                         theme->colors.divider);
+    }
     int x = portrait ? pad : art.x + side + pad;
     int y = portrait ? art.y + side + pad / 2 : top;
     int w = content.width - x - pad;
@@ -1036,13 +1061,24 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
     label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
                (Label){{x, y, w, small}, np->artist});
     y += small + 3;
+    if (studio) {
+        char format[STATUS_CAPACITY];
+        now_playing_format_text(&np->status, format, sizeof format, NOW_PLAYING_FORMAT_ALL);
+        label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
+                   (Label){{x, y, w, small}, format});
+        y += small + 2;
+    }
     int lyrics_end = bottom - transport - pad / 2;
     int available = lyrics_end - y - 3 * small - 4;
-    int visual_height = portrait ? 78 : 38;
+    int visual_height = portrait ? (studio ? 84 : hybrid ? 52 : 78) : (studio ? 44 : 38);
     if (visual_height > available) visual_height = available;
     if (visual_height < 8) visual_height = 0;
     Rect visual = {x, lyrics_end - visual_height, w, visual_height};
     if (visual_height > 0) lyrics_end = visual.y - 4;
+    if (studio) {
+        canvas_fill_rect(canvas, (Rect){x, y, w, lyrics_end - y}, theme->colors.background);
+        if (visual_height > 0) canvas_fill_rect(canvas, visual, theme->colors.background);
+    }
     const LyricsPanel *panel = playing_work_current_lyrics();
     if (panel != NULL && panel->ready && panel->index.count > 0) {
         Rect lines = {x, y, w, lyrics_end - y};
@@ -1051,7 +1087,9 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
             bool current = i == 1 && panel->timed;
             TextStyle style = {theme->fonts.small,
                                current ? theme->colors.accent : theme->colors.text_secondary, false};
-            label_draw(canvas, style, (Label){{x, y + i * line, w, line}, panel->lines[i]});
+            int inset = studio ? 4 : 0;
+            if (studio && current) canvas_fill_rect(canvas, (Rect){x, y + i * line, 2, line}, theme->colors.accent);
+            label_draw(canvas, style, (Label){{x + inset, y + i * line, w - inset, line}, panel->lines[i]});
         }
         if (np->status.state == PLAYER_PLAYING) marquee_watch_area(MARQUEE_BAND_TIME, lines);
     } else {
@@ -1096,7 +1134,7 @@ static void draw(void *context, Canvas *canvas)
                      i18n_text(STR_NOTHING_PLAYING));
         return;
     }
-    if (style_of(now_playing) == NOW_PLAYING_LYRIC_SCOPE) {
+    if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         if (lift > 0) {
             draw_title(theme, canvas, lift);
             content.y += lift;
@@ -1140,7 +1178,7 @@ static void attach(NowPlayingScreen *now_playing)
     now_playing->screen.handle_key = handle_key;
     now_playing->screen.update = update;
     now_playing->screen.draw = draw;
-    if (style_of(now_playing) == NOW_PLAYING_LYRIC_SCOPE) {
+    if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         now_playing->config.cassette_animate = lyric_scope_animate;
     }
     now_playing->screen.untitled_header = false;
