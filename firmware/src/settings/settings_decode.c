@@ -195,6 +195,7 @@ static void decode_extension(const uint8_t *extension, Settings *settings)
 static void read_second(const uint8_t *second, Settings *settings)
 {
     settings->status_bar_compact = (second[PANEL_BYTE] & 1u) != 0;
+    settings->hide_status_logo = (second[PANEL_BYTE] & PANEL_HIDE_LOGO) != 0;
     settings->standby_enabled = (second[PANEL_BYTE] & 2u) != 0;
     settings->standby_power_off_option = pick_bounded(
         second[PANEL_BYTE] >> 2 & PANEL_STANDBY_OPTION_MASK, 3, settings->standby_power_off_option);

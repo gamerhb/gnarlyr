@@ -1223,6 +1223,26 @@ static void the_fields_sharing_byte_13_decode_only_their_own_bits(void)
     CHECK_EQUAL(NOW_PLAYING_CASSETTE, settings_now_playing_style(&decoded));
 }
 
+static void status_logo_defaults_on_and_can_be_cleared_after_preserving_save(void)
+{
+    Settings original = settings_defaults();
+    CHECK(!original.hide_status_logo);
+    uint8_t base[SETTINGS_FILE_SIZE], saved[SETTINGS_FILE_SIZE];
+    original.hide_status_logo = true;
+    settings_encode(&original, base);
+    CHECK((base[SECOND_FIELD] & 0x20) != 0);
+    base[SECOND_FIELD] |= 0x80;
+    rewrite_checksum(base);
+    Settings decoded;
+    CHECK(settings_decode(base, sizeof base, &decoded));
+    CHECK(decoded.hide_status_logo);
+    decoded.hide_status_logo = false;
+    settings_encode_preserving(&decoded, base, saved);
+    CHECK_EQUAL(0x80, saved[SECOND_FIELD] & 0xA0);
+    CHECK(settings_decode(saved, sizeof saved, &decoded));
+    CHECK(!decoded.hide_status_logo);
+}
+
 static void all_status_choices_keep_their_values(void)
 {
     for (int flags = 0; flags < 256; flags++) {
@@ -1608,6 +1628,7 @@ int main(void)
         TEST_CASE(cassette_style_and_other_e13_flags_survive_saving),
         TEST_CASE(battery_care_owns_only_e14_bits_three_and_four),
         TEST_CASE(new_gain_and_battery_care_keep_their_encoded_values),
+        TEST_CASE(status_logo_defaults_on_and_can_be_cleared_after_preserving_save),
         TEST_CASE(all_status_choices_keep_their_values),
         TEST_CASE(the_fields_sharing_byte_13_decode_only_their_own_bits),
         TEST_CASE(status_bar_choices_round_trip_in_e13_without_using_other_extensions),

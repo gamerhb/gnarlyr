@@ -835,6 +835,7 @@ static const char *const STRINGS_ENGLISH[STRING_COUNT] = {
     [STR_STATUS_VOLUME] = "Show volume",
     [STR_STATUS_REPEAT] = "Show repeat",
     [STR_STATUS_POSITION] = "Queue position",
+    [STR_STATUS_LOGO] = "Show logo",
     [STR_BATTERY_STYLE] = "Battery style",
     [STR_BATTERY_SOLID] = "Solid",
     [STR_BATTERY_SEGMENTED] = "Segmented",

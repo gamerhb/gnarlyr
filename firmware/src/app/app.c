@@ -1465,7 +1465,7 @@ static StatusBarState shown_status_bar(const AppState *state, const Screen *scre
     if (screen->header_status != NULL) {
         bar.position = screen->header_status;
     }
-    bar.logo = true;
+    bar.logo = !state->settings.settings.hide_status_logo;
     return bar;
 }
 
@@ -1779,35 +1779,49 @@ static void follow_appearance(void)
     default_theme_set_status_bar(&app.theme, shown->status_bar_compact);
 }
 
-/* Only consume a decoded cover after Now Playing has refreshed its track identity.
- * Outside Now Playing retain the last palette only while the playback token matches. */
+/* Retain a cached palette for the same artwork, even when the next track starts
+ * offscreen. Never trigger a cover decode or read artwork from this resident path. */
 static void follow_chameleon(void)
 {
     unsigned base = app.themes.shown_base;
     bool enabled = (app.themes.stored || app.themes.previewing) && !app.themes.active &&
                    base >= THEME_CHAMELEON && base < THEME_NATIVE_COUNT;
     if (enabled) {
-        PlayerStatus status = player_status(&app.player);
-        uint32_t token = app.player.current_token;
+        const Player *player = &app.player;
+        uint32_t token = player->current_token;
+        const CoverCache *covers = &app.covers;
         ChamMode mode = base == THEME_CHAMELEON_LIGHT ? CHAM_LIGHT
                         : base == THEME_CHAMELEON_DARK ? CHAM_DARK : CHAM_ADAPTIVE;
         const NowPlayingScreen *np = &app.screens.now_playing;
         bool visible = top_screen() == &np->screen;
-        if (app.chameleon_token != token || !status.has_track ||
-            app.chameleon_generation != app.covers.full_generation) {
+        bool same_cover = player->has_track && app.chameleon.valid &&
+                          app.chameleon_generation == covers->full_generation;
+        if (same_cover && app.chameleon_token != token) {
+            if (covers->full_album == LIBRARY_NONE) {
+                same_cover = covers->full_track == player->track;
+            } else {
+                LibraryTrack record;
+                same_cover = library_read_track(player->library, player->track, &record) &&
+                             record.album == covers->full_album;
+            }
+        }
+        if (!same_cover && (app.chameleon_token != token || !player->has_track ||
+                            app.chameleon_generation != covers->full_generation)) {
             app.chameleon.known = false;
             app.chameleon.valid = false;
         }
         app.chameleon_token = token;
-        app.chameleon_generation = app.covers.full_generation;
-        if ((visible || app.chameleon.valid) && status.has_track && np->has_text &&
-            np->text_track == status.track) {
+        app.chameleon_generation = covers->full_generation;
+        bool current = visible && player->has_track && np->has_text &&
+                       np->text_track == player->track;
+        if (current || same_cover) {
+            uint16_t album = current ? np->album_index : covers->full_album;
             Image image = {0};
-            if ((np->album_index == LIBRARY_NONE && app.covers.full_track != status.track) ||
-                cover_cache_full(&app.covers, np->album_index, &image) != COVER_LOADED) {
+            if ((album == LIBRARY_NONE && covers->full_track != player->track) ||
+                cover_cache_full(covers, album, &image) != COVER_LOADED) {
                 image = (Image){0};
             }
-            if (cham_native_update(&app.chameleon, app.covers.full_generation, mode, image)) {
+            if (cham_native_update(&app.chameleon, covers->full_generation, mode, image)) {
                 app.render_urgent = true;
             }
         }
@@ -2550,7 +2564,8 @@ static uint32_t view_stamp(uint32_t *position)
         status.ab_repeat,
         status.place.number,
         status.place.total,
-        app.settings.settings.status_items | (uint32_t)app.settings.settings.battery_percent << 8,
+        app.settings.settings.status_items | (uint32_t)app.settings.settings.battery_percent << 8 |
+            (uint32_t)app.settings.settings.hide_status_logo << 9,
         battery.known,
         battery.percent | (uint32_t)app.settings.battery.shown_minutes << 8 |
             (uint32_t)app.settings.battery.shown_hours << 24,

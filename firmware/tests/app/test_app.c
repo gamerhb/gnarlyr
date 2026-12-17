@@ -8108,6 +8108,13 @@ static void chameleon_tracks_loaded_cover_and_falls_back_without_art(void)
     CHECK(app_theme()->colors.background != app_theme()->colors.backdrop_bottom);
     tap(KEY_BACK);
     CHECK_EQUAL(UINT8_MAX - 1, app_theme()->appearance);
+    Color background = app_theme()->colors.background;
+    uint16_t previous = app_player_status().track;
+    fake_hal_audio_finish_track();
+    wait_ms(500);
+    CHECK(app_player_status().track != previous);
+    CHECK_EQUAL(UINT8_MAX - 1, app_theme()->appearance);
+    CHECK_EQUAL(background, app_theme()->colors.background);
     tap(KEY_BACK);
     move_down(1);
     tap(KEY_PLAY);
@@ -9750,6 +9757,32 @@ static Rect left_of_battery(void)
     return (Rect){body.x - 60, body.y, 56, body.height};
 }
 
+static void status_logo_toggle_reclaims_header_space_and_survives_restart(void)
+{
+    start_app_with_library();
+    open_setting(SETTINGS_STATUS_BAR_INDEX);
+    CHECK(title_is("Status bar"));
+    CHECK((app_status_items() & STATUS_BAR_LOGO) != 0);
+    move_down(6);
+    Rect before = app_header_title_area();
+    tap(KEY_PLAY);
+    CHECK(title_is("Status bar"));
+    CHECK((app_status_items() & STATUS_BAR_LOGO) == 0);
+    CHECK(app_header_title_area().x < before.x);
+    Settings saved;
+    CHECK(saved_settings(&saved));
+    CHECK(saved.hide_status_logo);
+    restart_app();
+    wait_ms(SPLASH_MS);
+    CHECK((app_status_items() & STATUS_BAR_LOGO) == 0);
+    open_setting(SETTINGS_STATUS_BAR_INDEX);
+    move_down(6);
+    tap(KEY_PLAY);
+    CHECK((app_status_items() & STATUS_BAR_LOGO) != 0);
+    CHECK(saved_settings(&saved));
+    CHECK(!saved.hide_status_logo);
+}
+
 static void battery_readout_choice_saves_all_three_modes(void)
 {
     start_app_with_library();
@@ -10549,6 +10582,7 @@ int main(void)
         TEST_CASE(normalization_choices_apply_and_survive_restart),
         TEST_CASE(normalization_previews_current_and_queued_audio_and_back_restores_it),
         TEST_CASE(clipping_toggles_inline_and_updates_current_and_queued_audio),
+        TEST_CASE(status_logo_toggle_reclaims_header_space_and_survives_restart),
         TEST_CASE(battery_readout_choice_saves_all_three_modes),
         TEST_CASE(the_battery_percentage_returns_after_leaving_usb_power),
         TEST_CASE(the_battery_estimate_refreshes_both_status_bar_layouts_at_the_same_percent),

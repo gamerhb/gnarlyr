@@ -812,6 +812,19 @@ static void choose_status_position(void *context, int index)
     choose_status_item(context, index, SETTINGS_STATUS_POSITION);
 }
 
+static int current_status_logo(const void *context)
+{
+    return !settings_of(context)->hide_status_logo;
+}
+
+static void choose_status_logo(void *context, int index)
+{
+    Settings next;
+    settings_action_candidate(context, &next);
+    next.hide_status_logo = index == 0;
+    settings_action_publish(context, &next);
+}
+
 static int current_status_style(const void *context)
 {
     return current_status_item(context, SETTINGS_STATUS_SEGMENTED);
@@ -981,6 +994,8 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
     [SETTINGS_NOW_PLAYING_CHOICE] = {STR_NOW_PLAYING_STYLE, NOW_PLAYING_OPTIONS,
                                      NOW_PLAYING_STYLE_COUNT, settings_action_current_now_playing,
                                      settings_action_choose_now_playing, NULL, NULL},
+    [SETTINGS_LOGO_CHOICE] = {STR_STATUS_LOGO, OFF_ON_OPTIONS, 2, current_status_logo,
+                              choose_status_logo, NULL, NULL},
 };
 
 static PlugState plug_state(const SettingsScreens *screens, PlugPlace place)
@@ -1201,7 +1216,8 @@ static ScreenAction open_status_bar(void *context);
 static void bind_status_bar(SettingsScreens *screens)
 {
     for (int index = 0; index < SETTINGS_STATUS_COUNT; index++) {
-        int choice = index == 3   ? SETTINGS_STATUS_CHOICE
+        int choice = index == SETTINGS_STATUS_COUNT - 1 ? SETTINGS_LOGO_CHOICE
+                     : index == 3 ? SETTINGS_STATUS_CHOICE
                      : index >= 4 ? SETTINGS_MAIN_CHOICE_COUNT + 3 + index - 4
                                   : SETTINGS_MAIN_CHOICE_COUNT + index;
         screens->status_items[index] = (MenuItem){.label = i18n_text(CHOICES[choice].title),

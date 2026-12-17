@@ -229,6 +229,7 @@ typedef struct Settings {
     uint8_t home_order[SETTINGS_HOME_ITEM_COUNT];
     uint16_t home_hidden;
     bool status_bar_compact;
+    bool hide_status_logo;
     bool standby_enabled;
     uint8_t standby_power_off_option;
     bool startup_animation;
