@@ -8,8 +8,6 @@
 #include "hal/system.h"
 #include "modules/modules.h"
 
-#include "resident_ui_size.h"
-
 typedef struct ModuleSpan {
     uint32_t offset;
     uint32_t size;

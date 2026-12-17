@@ -3,8 +3,6 @@
 #include "core/string_builder.h"
 #include "ui/label.h"
 
-#include "resident_ui_size.h"
-
 enum {
     OVERLAY_WIDTH = 192,
     OVERLAY_LINE_HEIGHT = 18,

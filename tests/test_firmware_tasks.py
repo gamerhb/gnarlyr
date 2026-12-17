@@ -1,4 +1,6 @@
 import sys
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -43,6 +45,46 @@ class SizeTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "floor or slot"):
                         firmware_tasks.print_sizes(Path("/source"))
         self.assertEqual(table.call_args.args[0], rows)
+
+
+    def test_failed_link_reports_map_without_elf(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)
+            directory = source / "build/device/platform/device"
+            directory.mkdir(parents=True)
+            (directory / "echo_device.map").write_text(
+                "Memory Configuration\nCODE_RAM 0x1000 0x100 xr\n"
+                "Linker script and memory map\n.code 0x1000 0x120\n"
+                " .text.smaller 0x1000 0x20 small.o\n"
+                " .text.larger 0x1020 0x100 large.o\n")
+            (directory / "echo_device.elf").touch()
+            with mock.patch.object(firmware_tasks.shutil, "which", return_value="nm"), \
+                    mock.patch.object(firmware_tasks.size_report, "run_nm") as nm, \
+                    mock.patch("builtins.print") as output:
+                firmware_tasks.print_resident_map(source, "device", {}, linked=False)
+            nm.assert_not_called()
+            message = "\n".join(str(call.args[0]) for call in output.call_args_list)
+            self.assertIn("OVER BY 32", message)
+            self.assertLess(message.index("larger"), message.index("smaller"))
+
+    def test_missing_map_is_nonfatal(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch("builtins.print") as output:
+            firmware_tasks.print_resident_map(Path(temp), "device", {}, linked=False)
+        self.assertIn("no resident linker map", output.call_args.args[0])
+
+    def test_build_failure_is_not_suppressed_by_diagnostics(self):
+        import firmware
+
+        with mock.patch.object(sys, "argv", ["firmware.py", "sizes"]), \
+                mock.patch.object(firmware, "environment", return_value=({}, Path("/python"))), \
+                mock.patch.object(firmware, "configure"), \
+                mock.patch.object(firmware, "compile_targets", side_effect=subprocess.CalledProcessError(1, "cmake")), \
+                mock.patch.object(firmware_tasks, "print_resident_map") as report, \
+                mock.patch.object(firmware_tasks, "print_sizes") as budgets:
+            with self.assertRaises(subprocess.CalledProcessError):
+                firmware.main()
+        report.assert_called_once_with(firmware.SOURCE, "release", {}, linked=False)
+        budgets.assert_not_called()
 
 
 class CliTests(unittest.TestCase):

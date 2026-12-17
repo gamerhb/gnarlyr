@@ -70,8 +70,6 @@
 #include "ui/wire_motion.h"
 #include "wall_time.h"
 
-#include "resident_ui_size.h"
-
 enum {
     NOW_PLAYING_RETRY_MS = 2000,
     PASS_BUSY_MS = 1,

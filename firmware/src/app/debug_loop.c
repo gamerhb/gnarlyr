@@ -10,8 +10,6 @@
 #include "hal/input.h"
 #include "hal/system.h"
 
-#include "resident_ui_size.h"
-
 enum {
     FOLLOW_INTERVAL_MS = 100,
     LADDER_PRESSED = 1u << 8,

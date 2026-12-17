@@ -409,7 +409,7 @@ def main(argv=None):
     parser, args = arguments()
     env, python = environment(args.build_jobs or args.jobs)
     if args.action in ("regen", "sizes", "install-device"):
-        from firmware_tasks import print_sizes, regenerate
+        from firmware_tasks import print_resident_map, print_sizes, regenerate
 
         if args.action == "regen":
             regenerate(SOURCE, env, python, args.check)
@@ -417,7 +417,12 @@ def main(argv=None):
             if not args.existing:
                 for name in ("release", "device"):
                     configure(name, env, python)
-                    compile_targets(name, env, ["echo_device_image"])
+                    try:
+                        compile_targets(name, env, ["echo_device_image"])
+                    except subprocess.CalledProcessError:
+                        print_resident_map(SOURCE, name, env, linked=False)
+                        raise
+                    print_resident_map(SOURCE, name, env, linked=True)
             print_sizes(SOURCE)
         else:
             from device_release import Release

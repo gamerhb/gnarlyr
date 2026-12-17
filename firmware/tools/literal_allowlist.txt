@@ -277,6 +277,3 @@ src/settings/user_state.c: "tags-a.bin"
 src/settings/user_state.c: "tags-b.bin"
 src/settings/user_state.c: "theme.bin"
 src/settings/user_state.c: "track_keys.bin"
-
-# GCC optimization level, not a user-facing label.
-src/app/resident_ui_size.h: "Oz"

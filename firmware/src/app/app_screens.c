@@ -12,8 +12,6 @@
 #include "hal/system.h"
 #include "modules/modules.h"
 
-#include "resident_ui_size.h"
-
 typedef enum MusicSource {
     MUSIC_SEARCH,
     MUSIC_TAGS,

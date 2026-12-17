@@ -3,8 +3,6 @@
 #include "cover_cache.h"
 #include "gfx/text.h"
 
-#include "resident_ui_size.h"
-
 enum {
     SPLASH_MARK_WIDTH_SHARE = 3,
     SPLASH_MARK_HEIGHT_SHARE = 2,

@@ -7,8 +7,6 @@
 #include "hal/clock.h"
 #include "hal/system.h"
 
-#include "resident_ui_size.h"
-
 DebugRunnerState debug_runner;
 
 DebugScriptRun *debug_runner_script(void)

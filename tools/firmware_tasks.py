@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -42,3 +43,34 @@ def print_sizes(source):
     print("\n".join(size_report.budget_table(rows)))
     if any(not row.ok for row in rows):
         raise ValueError("Firmware size floor or slot limit violated")
+
+
+def print_resident_map(source, preset, env, linked):
+    """Report linked code even when the linker cannot produce an ELF."""
+    directory = source / "build" / preset / "platform/device"
+    path = directory / "echo_device.map"
+    try:
+        if not path.is_file():
+            print(f"{preset}: no resident linker map was produced", flush=True)
+            return
+        text = path.read_text(encoding="utf-8", errors="replace")
+        pieces = size_report.in_sections(size_report.parse_map(text), size_report.CODE_SECTIONS)
+        if not pieces:
+            print(f"{preset}: resident linker map has no placed code sections", flush=True)
+            return
+        nm = shutil.which("arm-none-eabi-nm", path=env.get("PATH"))
+        names = (size_report.parse_nm(size_report.run_nm(directory / "echo_device.elf", nm))
+                 if linked and nm else {})
+        regions = size_report.memory_regions(text)
+        used = size_report.output_sizes(text).get(".code")
+        if used is not None and size_report.CODE_REGION in regions:
+            limit = regions[size_report.CODE_REGION][1]
+            print(f"{preset}: " + size_report.limit_line("resident code", used, limit), flush=True)
+        biggest = sorted((piece for piece in pieces if piece.section != size_report.FILL),
+                         key=lambda piece: (-piece.size, piece.address))[:150]
+        rows = [(size_report.symbol_name(piece), f"{piece.size:,}",
+                 size_report.attribute(piece, names)) for piece in biggest]
+        print(f"{preset}: largest resident functions and tables (linker map)", flush=True)
+        print("\n".join(size_report.format_table(rows, ("symbol", "bytes", "object"))), flush=True)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"{preset}: resident map diagnostics unavailable: {error}", flush=True)
