@@ -19,5 +19,4 @@ typedef struct LyricsScreen {
 
 Screen *lyrics_screen_init(LyricsScreen *screen, LyricsScreenConfig config);
 
-/* Read-only view of the active module-owned controller; invalid after module eviction. */
 const struct LyricsPanel *lyrics_screen_panel(const LyricsScreen *screen);

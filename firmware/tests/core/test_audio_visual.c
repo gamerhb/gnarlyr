@@ -129,7 +129,6 @@ static void waveform_uses_newest_ring_samples_and_clears_missing_data(void)
         words[2 * i] = (uint32_t)(int32_t)(i * 40) << 16;
         words[2 * i + 1] = (uint32_t)(int32_t)(-(int)i * 20) << 16;
     }
-    /* Oldest frame 480, 96 available: newest 64 wrap to frame 63. */
     audio_visual_waveform((AudioVisualBuffer){words, 512, 480, 96, 6400}, wave);
     CHECK_EQUAL(0, wave[0]);
     CHECK_EQUAL(630, wave[63]);

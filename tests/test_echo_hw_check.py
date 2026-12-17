@@ -54,7 +54,7 @@ class ReportChecks(unittest.TestCase):
     def test_owner_settings_restore_decodes_all_eight_now_playing_styles(self):
         path = self.volume / echo_debug.DATA_DIRECTORY / "settings.bin"
         labels = ("Cover", "Cassette", "VU meters", "Spectrum", "Cover (Full)",
-                  "LyricScope", "Chameleon Hybrid", "Studio Monitor")
+                  "LyricScope", "Hybrid", "Studio Monitor")
         for i, label in enumerate(labels):
             data = bytearray(78)
             data[:4] = b"DSST"

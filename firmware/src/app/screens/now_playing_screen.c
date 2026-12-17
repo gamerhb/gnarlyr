@@ -1042,7 +1042,6 @@ static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect a
         int x = area.x + i * (area.width - 1) / (AUDIO_VISUAL_WAVE_POINTS - 1);
         int y = mid - (active ? (int)work->wave[i] * amplitude / 32768 : 0);
         if (i == 0) previous_y = y;
-        /* One horizontal segment and one vertical connector, clipped by Canvas. */
         canvas_fill_rect(canvas, (Rect){previous_x, previous_y, x - previous_x + 1, 1}, theme->colors.accent);
         int top = y < previous_y ? y : previous_y;
         int height = y < previous_y ? previous_y - y : y - previous_y;
@@ -1052,7 +1051,6 @@ static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect a
     }
 }
 
-/* Geometry is shared by all three presets and is independent of drawing. */
 LyricLayout now_playing_lyric_layout(const Theme *theme, Rect content, NowPlayingStyle preset,
                                      LyricVisualizerMode mode)
 {

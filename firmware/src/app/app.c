@@ -1780,8 +1780,6 @@ static void follow_appearance(void)
     default_theme_set_status_bar(&app.theme, shown->status_bar_compact);
 }
 
-/* Retain a cached palette for the same artwork, even when the next track starts
- * offscreen. Never trigger a cover decode or read artwork from this resident path. */
 static void follow_chameleon(void)
 {
     unsigned base = app.themes.shown_base;

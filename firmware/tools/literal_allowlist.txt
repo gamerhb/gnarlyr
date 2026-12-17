@@ -213,7 +213,7 @@ src/app/mixtape_screen.c: " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 src/app/mixtape_store.c: "/mixes.bin"
 src/app/player_storage.c: "/order.bin"
 src/app/player_storage.c: "/session.bin"
-src/app/screens/lyrics_screen.c: ".lrc"
+src/app/screens/lyrics_panel.c: ".lrc"
 src/app/settings_store.c: "/buttons.bin"
 
 src/app/discovery_text.c: " abcdefghijklmnopqrstuvwxyz0123456789-_"

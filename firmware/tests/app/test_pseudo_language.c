@@ -640,6 +640,8 @@ static void walk_settings_choices(void)
         {GROUP_DISPLAY, 6, STR_STATUS_BAR},
         {GROUP_DISPLAY, 8, STR_START_SCREEN},
         {GROUP_DISPLAY, 10, STR_SET_CLOCK},
+        {GROUP_DISPLAY, 11, STR_LYRIC_VISUALIZER},
+        {GROUP_DISPLAY, 12, STR_CHAMELEON_BACKGROUND},
         {GROUP_LANGUAGE, 0, STR_LANGUAGE},
         {GROUP_POWER, 0, STR_AUTO_OFF},
         {GROUP_POWER, POWER_BATTERY_TIME_ROW, STR_BATTERY_TIME},
@@ -690,7 +692,7 @@ static void walk_inline_settings(void)
     open_setting(GROUP_DISPLAY, 9);
     toggle_on_menu(STR_SETTINGS_DISPLAY_TEXT);
     CHECK_EQUAL(!variant_clock_24h, saved_settings().clock_24h);
-    down(2);
+    down(4);
     toggle_on_menu(STR_SETTINGS_DISPLAY_TEXT);
     CHECK(!saved_settings().startup_animation);
 

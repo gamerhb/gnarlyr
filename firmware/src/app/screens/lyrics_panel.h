@@ -5,7 +5,6 @@
 
 enum { LYRICS_VISIBLE_LINES = 3, LYRICS_LINE_BYTES = 192 };
 
-/* Owned by the active UI module, never retain a pointer across module eviction. */
 typedef struct LyricsPanel {
     LyricsIndex index;
     char lines[LYRICS_VISIBLE_LINES][LYRICS_LINE_BYTES];

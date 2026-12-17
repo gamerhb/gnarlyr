@@ -218,7 +218,7 @@ static void quantized_response_matches_the_software_cascade(void)
         DacEqProgram out = {0};
         CHECK(dac_eq_from_equalizer(&eq, SAMPLE_RATE, &out));
         for (size_t i = 0; i < sizeof frequencies / sizeof frequencies[0]; i++) {
-            double radians = 2 * PI * frequencies[i] / SAMPLE_RATE;
+            double radians = 2 * PI * frequencies[i] / (double)SAMPLE_RATE;
             double software = 1;
             double hardware = 1;
             for (int band = 0; band < bands; band++) {
@@ -322,7 +322,7 @@ static void graphic_bands_from_1_khz_run_on_the_dac_at_44_1_and_48_khz(void)
     static const uint16_t bands[] = {1000, 2000, 4000, 8000};
     for (int index = 0; index < 4 * 41; index++) {
         int gain = index % 41 - 20;
-        double pre_gain = HAL_AUDIO_UNITY_PRE_GAIN * pow(10, -(gain > 0 ? gain : 0) / 40.0);
+        double pre_gain = (double)HAL_AUDIO_UNITY_PRE_GAIN * pow(10, -(gain > 0 ? gain : 0) / 40.0);
         const HalAudioEqualizer curve = {.band_hz = {bands[index / 41]},
                                          .gain_half_db = {(int8_t)gain},
                                          .band_count = 1,

@@ -7739,7 +7739,6 @@ static void quick_settings_switches_every_now_playing_style_pair_while_playing(v
 
 static void quick_settings_switches_every_now_playing_style_pair_while_paused(void)
 {
-    /* Isolate each transition before the existing 30-second paused-output release. */
     for (int from = 0; from < NOW_PLAYING_STYLE_COUNT; ++from) {
         for (int to = 0; to < NOW_PLAYING_STYLE_COUNT; ++to) {
             if (from == to) continue;
@@ -8396,7 +8395,7 @@ static void now_playing_shows_the_album_cover(void)
 static void chameleon_tracks_loaded_cover_and_falls_back_without_art(void)
 {
     open_theme_with_a_saved_graphite_palette();
-    move_down(APPEARANCE_THEME_COUNT + 1); /* forced light, no external packs */
+    move_down(APPEARANCE_THEME_COUNT + 1);
     tap(KEY_PLAY);
     CHECK(title_is("Display & text"));
     check_saved_theme_selection((AppearanceTheme)THEME_CHAMELEON_LIGHT);

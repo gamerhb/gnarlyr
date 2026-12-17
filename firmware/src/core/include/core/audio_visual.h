@@ -36,7 +36,6 @@ typedef struct AudioVisualNeedle {
     int32_t velocity;
 } AudioVisualNeedle;
 
-/* Sample up to 10 ms from the newest available stereo PCM, averaged to mono. */
 void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL_WAVE_POINTS]);
 void audio_visual_fft(AudioVisualWork *work);
 void audio_visual_needle(AudioVisualNeedle *needle, uint16_t target, uint32_t elapsed_ms);

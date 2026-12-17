@@ -33,8 +33,9 @@ static const char *label(const void *context, int index)
         return i18n_text(BUILTINS[index]);
     }
     if (index >= pack_end()) {
-        static const char *const names[] = {"Chameleon", "Chameleon Light", "Chameleon Dark"};
-        return names[index - pack_end()];
+        static const StringId names[] = {STR_THEME_CHAMELEON, STR_THEME_CHAMELEON_LIGHT,
+                                         STR_THEME_CHAMELEON_DARK};
+        return i18n_text(names[index - pack_end()]);
     }
     return theme_picker_catalog()->entries[index - APPEARANCE_THEME_COUNT].name;
 }
