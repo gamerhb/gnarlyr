@@ -10,6 +10,7 @@
 #include "bluetooth_link.h"
 #include "board_layout.h"
 #include "card_files.h"
+#include "chameleon_cache.h"
 #include "core/clock_face.h"
 #include "core/deadline.h"
 #include "core/frame_pacer.h"
@@ -27,7 +28,6 @@
 #include "debug_runner.h"
 #include "debug_screenshot.h"
 #include "default_theme.h"
-#include "chameleon_cache.h"
 #include "draw_profile.h"
 #include "extension_entry.h"
 #include "extra_font.h"
@@ -1793,7 +1793,8 @@ static void follow_chameleon(void)
     const NowPlayingScreen *np = &app.screens.now_playing;
     bool current = top_screen() == &np->screen && np->has_text && np->text_track == player->track;
     if (cache->base != base || cache->token != player->current_token ||
-        cache->generation != covers->full_generation || (current && !cache->current && !cache->valid)) {
+        cache->generation != covers->full_generation ||
+        (current && !cache->current && !cache->valid)) {
         if (current || cache->valid) {
             const PaletteModuleEntry *entry = hal_system_load_module(SCREEN_MODULE_PALETTE);
             if (entry != NULL && entry->magic == SCREEN_MODULE_MAGIC(SCREEN_MODULE_PALETTE)) {
@@ -1801,8 +1802,11 @@ static void follow_chameleon(void)
             } else {
                 cache->valid = false;
             }
-            if (current) update_screen(app.now_ms);
-            else top_owned(app.now_ms);
+            if (current) {
+                update_screen(app.now_ms);
+            } else {
+                top_owned(app.now_ms);
+            }
         }
         cache->base = (uint8_t)base;
         cache->token = player->current_token;
@@ -2619,7 +2623,14 @@ CORE_SEAM void app_step(void)
                            (app.rescan_manual && walk_music(MUSIC_WALK_MANUAL));
             if (!changed) {
                 show_working_notice(STR_MUSIC, i18n_text(STR_CHECKING_MUSIC), WIRE_SHAPE_DISC);
-                changed = walk_music(MUSIC_WALK_CHECK) || !library_store_open(&app.library);
+                changed = walk_music(MUSIC_WALK_CHECK);
+                if (!changed) {
+                    changed = !library_store_open(&app.library);
+                    if (app.library.module_unavailable) {
+                        app.music_unchecked = true;
+                        changed = false;
+                    }
+                }
             }
             if (changed) {
                 app_show_notice(i18n_text(STR_MUSIC), i18n_text(STR_CHECK_CHANGED));

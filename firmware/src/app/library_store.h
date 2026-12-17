@@ -32,9 +32,11 @@ typedef struct LibraryStore {
     Library library;
     LibraryHidden hidden;
     bool available;
+    bool module_unavailable;
 } LibraryStore;
 
 extern const char LIBRARY_STORE_PATH[];
 extern const char HIDDEN_TRACKS_PATH[];
 
 bool library_store_open(LibraryStore *store);
+bool library_store_load(LibraryStore *store);

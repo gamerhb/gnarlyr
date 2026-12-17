@@ -3,6 +3,7 @@
 #include "core/i18n.h"
 #include "core/string_builder.h"
 #include "discovery_playback.h"
+#include "library_store.h"
 
 static DiscoveryScreen *discovery_of(AppScreens *screens)
 {
@@ -190,4 +191,5 @@ const LibraryModuleEntry LIBRARY_MODULE_ENTRY = {
     .browse = browse_view,
     .step = step,
     .cancel = cancel,
+    .store_load = library_store_load,
 };

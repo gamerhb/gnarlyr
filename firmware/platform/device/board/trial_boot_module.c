@@ -12,6 +12,7 @@
 #include "favorites_store.h"
 #include "headphone_store.h"
 #include "internal_volume.h"
+#include "library_store.h"
 #include "overlay.h"
 #include "player.h"
 #include "screen_modules.h"
@@ -282,4 +283,5 @@ const TrialBootModuleEntry TRIAL_BOOT_MODULE_ENTRY = {SCREEN_MODULE_MAGIC(TRIAL_
                                                       spoken_store_read,
                                                       bluetooth_store_load,
                                                       prepare_storage,
-                                                      card_files_start_scan};
+                                                      card_files_start_scan,
+                                                      library_store_load};

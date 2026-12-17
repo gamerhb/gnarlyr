@@ -71,6 +71,7 @@ add_library(echo_app STATIC
     default_theme.c
     default_theme_metrics.c
     favorite_playlist.c
+    favorite_playlist_load.c
     favorite_playlist_add.c
     favorites_store.c
     diagnostics_values.c
@@ -96,6 +97,7 @@ add_library(echo_app STATIC
     music_walk.c
     music_record.c
     library_store.c
+    library_store_load.c
     modules/extension_module.c
     menu_hold.c
     modules/library_module.c

@@ -87,7 +87,7 @@ enum {
     BOOT_MODULE_RETRY_MS = 10000
 };
 
-static const TrialBootModuleEntry *boot_module(void)
+const TrialBootModuleEntry *trial_boot_module_get(void)
 {
     uint32_t now_ms = hal_clock_milliseconds();
     if (boot_module_failed &&
@@ -161,13 +161,13 @@ bool board_trial_boot(uint32_t charge)
         count_start(trial, sector)) {
         return false;
     }
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     return entry != NULL && entry->start(usb_session_shared(), copy_buffer(), charge);
 }
 
 CORE_SEAM void headphone_store_load(HeadphoneStore *store)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     if (entry != NULL) {
         entry->headphones_load(store);
         return;
@@ -181,7 +181,7 @@ CORE_SEAM void headphone_store_load(HeadphoneStore *store)
 
 CORE_SEAM void settings_store_read(SettingsStore *store)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     if (entry != NULL) {
         entry->settings_read(store);
         return;
@@ -194,26 +194,26 @@ CORE_SEAM void settings_store_read(SettingsStore *store)
 
 CORE_SEAM bool player_restore(Player *player, bool cold_start)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     player->storage.write_blocked = entry == NULL;
     return entry != NULL && entry->player_restore(player, cold_start);
 }
 
 CORE_SEAM StoreLoad favorites_store_read(Favorites *favorites)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     return entry != NULL ? entry->favorites_read(favorites) : STORE_UNSUPPORTED;
 }
 
 CORE_SEAM StoreLoad spoken_store_read(Bookmarks *bookmarks)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     return entry != NULL ? entry->spoken_read(bookmarks) : STORE_UNSUPPORTED;
 }
 
 CORE_SEAM void bluetooth_store_load(BluetoothSaved *saved)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     if (entry != NULL) {
         entry->bluetooth_load(saved);
         return;
@@ -224,7 +224,7 @@ CORE_SEAM void bluetooth_store_load(BluetoothSaved *saved)
 CORE_SEAM bool card_files_prepare_step(size_t *prepare_index, CardFilesReport *report,
                                        bool charging, bool *finished)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     if (entry != NULL) {
         return entry->card_files_prepare(prepare_index, report, charging, finished);
     }
@@ -234,7 +234,7 @@ CORE_SEAM bool card_files_prepare_step(size_t *prepare_index, CardFilesReport *r
 
 CardStartScan card_files_start_scan(bool created, bool available, bool rebuilt)
 {
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     return entry != NULL ? entry->card_start_scan(created, available, rebuilt) : (CardStartScan){0};
 }
 
@@ -244,7 +244,7 @@ bool hal_system_settle_user_state(bool requested)
     if (!requested && shared->trial.settle == 0) {
         return true;
     }
-    const TrialBootModuleEntry *entry = boot_module();
+    const TrialBootModuleEntry *entry = trial_boot_module_get();
     if (entry == NULL) {
         return false;
     }
@@ -357,7 +357,8 @@ bool board_trial_session_ended(void)
     UsbShared *shared = usb_session_shared();
     bool confirmed = shared->trial.running && shared->last_session.end == HAL_USB_END_EJECTED &&
                      shared->last_session.internal_write_ok;
-    const TrialBootModuleEntry *entry = confirmed || shared->trial.promoting ? boot_module() : NULL;
+    const TrialBootModuleEntry *entry =
+        confirmed || shared->trial.promoting ? trial_boot_module_get() : NULL;
     if (entry == NULL) {
         return false;
     }

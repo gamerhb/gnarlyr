@@ -20,6 +20,7 @@ struct Bookmarks;
 struct BluetoothSaved;
 struct CardFilesReport;
 struct CardStartScan;
+struct LibraryStore;
 
 typedef struct TrialBootModuleEntry {
     uint32_t magic;
@@ -35,6 +36,7 @@ typedef struct TrialBootModuleEntry {
     bool (*card_files_prepare)(size_t *prepare_index, struct CardFilesReport *report, bool charging,
                                bool *finished);
     struct CardStartScan (*card_start_scan)(bool created, bool available, bool rebuilt);
+    bool (*library_load)(struct LibraryStore *store);
 } TrialBootModuleEntry;
 
 typedef struct TrialInstall {
@@ -45,6 +47,8 @@ typedef struct TrialInstall {
 } TrialInstall;
 
 extern const TrialBootModuleEntry TRIAL_BOOT_MODULE_ENTRY;
+
+const TrialBootModuleEntry *trial_boot_module_get(void);
 
 bool trial_module_install(const TrialInstall *install, bool both);
 bool trial_boot_module_unpowered(void);

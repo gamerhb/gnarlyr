@@ -18,3 +18,9 @@ echo_add_unit_test(NAME test_trial_storage_faults
     LIBRARIES echo_device_logic echo_settings echo_ui echo_playback
     PRIVATE_INCLUDES ${BOARD} ${PROJECT_SOURCE_DIR}/src/app ${PROJECT_SOURCE_DIR}/src/app/include
 )
+
+echo_add_unit_test(NAME test_library_store_calls
+    SOURCES test_library_store_calls.c ${BOARD}/library_store_calls.c
+    LIBRARIES echo_app echo_device_logic
+    PRIVATE_INCLUDES ${BOARD} ${PROJECT_SOURCE_DIR}/src/app
+)

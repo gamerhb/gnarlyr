@@ -1,6 +1,7 @@
 set(ECHO_SCREEN_MODULES views settings library listening dsp ogg process extension playing effects source dsd equalizer ape_wma trial stage format reserve lyric palette)
 set(ECHO_SCREEN_MODULE_SHARED_SOURCES
     src/codec/flac.c src/codec/flac_bits.c platform/device/logic/dac_eq.c
+    src/library/library_open.c src/library/library_content_scan.c
 )
 set(ECHO_SCREEN_MODULE_SOURCES_process
     src/core/parametric.c
@@ -61,7 +62,14 @@ set(ECHO_SCREEN_MODULE_SOURCES_ogg
     platform/device/logic/vorbis_track.c
     src/codec/ogg_packet.c
 )
+set(ECHO_SCREEN_MODULE_LIBRARY_OPEN_SOURCES
+    src/app/library_store_load.c
+    src/app/favorite_playlist_load.c
+    src/library/library_open.c
+    src/library/library_content_scan.c
+)
 set(ECHO_SCREEN_MODULE_SOURCES_trial
+    ${ECHO_SCREEN_MODULE_LIBRARY_OPEN_SOURCES}
     platform/device/board/trial_boot_module.c
     platform/device/board/trial_record.c
     platform/device/board/user_state_module.c
@@ -329,6 +337,7 @@ set(ECHO_SCREEN_MODULE_SOURCES_format
     platform/device/logic/card_format.c
 )
 set(ECHO_SCREEN_MODULE_SOURCES_library
+    ${ECHO_SCREEN_MODULE_LIBRARY_OPEN_SOURCES}
     src/app/modules/library_module.c
     src/library/album_order.c
     src/library/sort_initial.c

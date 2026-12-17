@@ -58,6 +58,8 @@ typedef struct SettingsModuleEntry {
 
 extern const SettingsModuleEntry SETTINGS_MODULE_ENTRY;
 
+struct LibraryStore;
+
 typedef struct LibraryModuleEntry {
     ScreenModuleEntry module;
     Screen *(*open)(AppScreens *screens, BrowseQuery source, bool edit_search);
@@ -67,6 +69,7 @@ typedef struct LibraryModuleEntry {
     Screen *(*browse)(AppScreens *screens, BrowseScreen *browse, bool play_group);
     void (*step)(AppScreens *screens, uint32_t now_ms);
     void (*cancel)(AppScreens *screens);
+    bool (*store_load)(struct LibraryStore *store);
 } LibraryModuleEntry;
 
 extern const LibraryModuleEntry LIBRARY_MODULE_ENTRY;

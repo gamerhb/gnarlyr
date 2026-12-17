@@ -12,6 +12,7 @@
 #include "internal_volume.h"
 #include "language.h"
 #include "language_source.h"
+#include "library_store.h"
 #include "overlay.h"
 #include "player.h"
 #include "settings_store.h"
@@ -372,6 +373,12 @@ CardStartScan card_files_start_scan(bool created, bool available, bool rebuilt)
     (void)available;
     (void)rebuilt;
     return (CardStartScan){0};
+}
+
+bool library_store_load(struct LibraryStore *store)
+{
+    (void)store;
+    return false;
 }
 
 static void boot_retries_a_transient_storage_failure(void)

@@ -6,8 +6,10 @@ add_library(echo_library STATIC
     favorites.c
     favorites_decode.c
     library.c
+    library_open.c
     library_browse.c
     library_content.c
+    library_content_scan.c
     library_gain.c
     library_view.c
     music_fingerprint.c
@@ -66,8 +68,10 @@ if(CMAKE_CROSSCOMPILING)
         covers.c
         favorites.c
         library.c
+        library_open.c
         library_browse.c
         library_content.c
+        library_content_scan.c
         library_gain.c
         spoken_path.c
         TARGET_DIRECTORY echo_library

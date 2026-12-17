@@ -1,0 +1,16 @@
+#pragma once
+
+enum {
+    MAGIC_SIZE = 4,
+    VERSION_FIELD = 4,
+    SECTION_COUNT_FIELD = 6,
+    SECTION_TABLE = 8,
+    SECTION_ENTRY_SIZE = 12,
+    TRACK_SIZE = 32,
+    ALBUM_SIZE = 16,
+    GROUP_SIZE = 12,
+    FOLDER_SIZE = 16,
+    INDEX_SIZE = 2,
+    STRING_SIZE = 1,
+    BITS_PER_BYTE = 8
+};
