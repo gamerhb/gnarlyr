@@ -124,7 +124,8 @@ SETTINGS_LABELS = {
     "playback_speed": (
         "0.5×", "0.75×", "Normal (1×)", "1.25×", "1.5×", "1.75×", "2×", "2.5×", "3×",
     ),
-    "now_playing_style": ("Cover", "Cassette", "VU meters", "Spectrum"),
+    "now_playing_style": ("Cover", "Cassette", "VU meters", "Spectrum",
+                          "Cover (Full)", "LyricScope", "Chameleon Hybrid", "Studio Monitor"),
     "orientation": ("Landscape", "Portrait", "Portrait, flipped"),
     "text_size": ("Small", "Medium", "Large"),
 }
@@ -1143,6 +1144,8 @@ def decode_owner_settings(root):
 
     speed_offset = ext[3] - 256 if ext[3] >= 128 else ext[3]
     style_idx = ((ext[13] & 0x20) >> 5) | ((ext[14] & 0x80) >> 6)
+    if len(data) >= 78:
+        style_idx |= (data[58] & 0x40) >> 4
     return {
         "gain": pick("gain", data[8]),
         "dac_filter": pick("dac_filter", ext[14] & 7),

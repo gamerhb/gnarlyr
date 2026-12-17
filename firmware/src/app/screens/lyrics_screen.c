@@ -135,3 +135,8 @@ Screen *lyrics_screen_init(LyricsScreen *screen, LyricsScreenConfig config)
                               .draw = draw};
     return &screen->screen;
 }
+
+const LyricsPanel *lyrics_screen_panel(const LyricsScreen *screen)
+{
+    return owner == screen ? &panel : NULL;
+}

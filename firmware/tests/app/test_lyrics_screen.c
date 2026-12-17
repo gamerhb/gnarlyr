@@ -9,6 +9,7 @@
 #include "library/lyrics.h"
 #include "screen_snapshot.h"
 #include "screens/lyrics_screen.h"
+#include "screens/lyrics_panel.h"
 #include "text_spy.h"
 #include "ui/marquee.h"
 
@@ -132,15 +133,15 @@ static void scrolling_is_bounded_and_long_play_restores_automatic_follow(void)
     }
     draw();
     CHECK(saw("Closing"));
-    CHECK(screen.scroll < LYRICS_LINE_CAPACITY);
+    CHECK(lyrics_screen_panel(&screen)->scroll < LYRICS_LINE_CAPACITY);
     for (int index = 0; index < 4 * LYRICS_LINE_CAPACITY; index++) {
         key(KEY_VOLUME_DOWN, KEY_GESTURE_PRESS);
     }
     draw();
     CHECK(saw("Before"));
-    CHECK(screen.scroll > -LYRICS_LINE_CAPACITY);
+    CHECK(lyrics_screen_panel(&screen)->scroll > -LYRICS_LINE_CAPACITY);
     key(KEY_PLAY, KEY_GESTURE_LONG_PRESS);
-    CHECK_EQUAL(0, screen.scroll);
+    CHECK_EQUAL(0, lyrics_screen_panel(&screen)->scroll);
     CHECK_EQUAL(plays, fake_hal_audio_play_count());
     CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
 }
@@ -165,7 +166,7 @@ static void changing_tracks_clears_the_previous_tracks_lyrics_and_scroll(void)
     CHECK(player_play_list(&player, browse_root_query(BROWSE_ALL_SONGS), 1, 7));
     screen.screen.update(&screen, 20);
     draw();
-    CHECK_EQUAL(0, screen.scroll);
+    CHECK_EQUAL(0, lyrics_screen_panel(&screen)->scroll);
     CHECK(saw(i18n_text(STR_NO_LYRICS)));
     CHECK(!saw("Before"));
 }
@@ -173,7 +174,7 @@ static void changing_tracks_clears_the_previous_tracks_lyrics_and_scroll(void)
 static void a_read_failure_after_indexing_does_not_show_blank_cached_lyrics(void)
 {
     start_lyrics();
-    fake_hal_fail_file_reads(screen.path);
+    fake_hal_fail_file_reads(lyrics_screen_panel(&screen)->path);
     fake_hal_audio_set_position(1200);
     screen.screen.update(&screen, 20);
     draw();
@@ -183,7 +184,7 @@ static void a_read_failure_after_indexing_does_not_show_blank_cached_lyrics(void
 static void reentering_the_screen_recovers_from_a_temporary_read_failure(void)
 {
     start_lyrics();
-    fake_hal_fail_file_reads(screen.path);
+    fake_hal_fail_file_reads(lyrics_screen_panel(&screen)->path);
     fake_hal_audio_set_position(1200);
     screen.screen.update(&screen, 20);
     fake_hal_fail_file_reads(NULL);
@@ -205,7 +206,7 @@ static void loaded_lyrics_and_read_errors_render_at_every_size_and_orientation(v
             Canvas canvas = draw();
             CHECK(saw("Middle"));
             screen_snapshot_write(&canvas, "lyrics", orientation * TEXT_SIZE_COUNT + size);
-            fake_hal_fail_file_reads(screen.path);
+            fake_hal_fail_file_reads(lyrics_screen_panel(&screen)->path);
             fake_hal_audio_set_position(1600);
             screen.screen.update(&screen, 20);
             canvas = draw();

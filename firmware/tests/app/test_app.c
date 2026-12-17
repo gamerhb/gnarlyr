@@ -7739,13 +7739,26 @@ static void quick_settings_switches_every_now_playing_style_pair_while_playing(v
 
 static void quick_settings_switches_every_now_playing_style_pair_while_paused(void)
 {
-    start_app_with_library();
-    play_first_album_track();
-    tap(KEY_PLAY);
-    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
-    switch_every_style_pair();
-    tap(KEY_PLAY);
-    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    /* Isolate each transition before the existing 30-second paused-output release. */
+    for (int from = 0; from < NOW_PLAYING_STYLE_COUNT; ++from) {
+        for (int to = 0; to < NOW_PLAYING_STYLE_COUNT; ++to) {
+            if (from == to) continue;
+            start_app_with_library();
+            play_first_album_track();
+            StyleSwitches switches = style_switches_begin();
+            if (from != NOW_PLAYING_COVER) {
+                switch_style_in_quick_settings(&switches, (NowPlayingStyle)from);
+            }
+            tap(KEY_PLAY);
+            CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+            switches.state = PLAYER_PAUSED;
+            switches.plays = fake_hal_audio_play_count();
+            switches.releases = fake_hal_audio_release_count();
+            switch_style_in_quick_settings(&switches, (NowPlayingStyle)to);
+            tap(KEY_PLAY);
+            CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+        }
+    }
 }
 
 static void a_style_chosen_in_quick_settings_is_kept_across_a_restart(void)

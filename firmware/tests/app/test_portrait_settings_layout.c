@@ -220,7 +220,7 @@ static void status_bar_choices_fit_every_size_and_orientation_and_save_independe
                       theme.metrics.screen_width - 2 * theme.metrics.padding);
                 CHECK(item->value(item->context) != NULL);
                 ScreenAction action = item->select(item->context);
-                bool opens = row >= 3;
+                bool opens = row >= 3 && row != SETTINGS_STATUS_COUNT - 1;
                 CHECK_EQUAL(opens, item->opens);
                 CHECK_EQUAL(opens, action.target != NULL);
             }
@@ -242,6 +242,18 @@ static void status_bar_choices_fit_every_size_and_orientation_and_save_independe
             option.length = strlen(option.text);
             CHECK(choose_setting(&screens, title, option));
             CHECK(!store.settings.status_bar_compact);
+            title = (DebugSpan){i18n_text(STR_STATUS_LOGO), 0};
+            title.length = strlen(title.text);
+            option = (DebugSpan){i18n_text(STR_OFF), 0};
+            option.length = strlen(option.text);
+            CHECK(choose_setting(&screens, title, option));
+            CHECK(store.settings.hide_status_logo);
+            CHECK_EQUAL(0xD0 | SETTINGS_STATUS_VOLUME, store.settings.status_items);
+            option = (DebugSpan){i18n_text(STR_ON), 0};
+            option.length = strlen(option.text);
+            CHECK(choose_setting(&screens, title, option));
+            CHECK(!store.settings.hide_status_logo);
+
         }
     }
 }
@@ -663,6 +675,8 @@ static void every_settings_row_is_in_exactly_one_group(void)
                                     STR_STANDBY_TIMEOUT,
                                     STR_STARTUP_ANIMATION,
                                     STR_NOW_PLAYING_STYLE,
+                                    STR_LYRIC_VISUALIZER,
+                                    STR_CHAMELEON_BACKGROUND,
                                     STR_BACKUPS,
                                     STR_SETTINGS_BUTTONS,
                                     STR_ABOUT};

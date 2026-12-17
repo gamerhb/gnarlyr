@@ -51,6 +51,25 @@ class ReportChecks(unittest.TestCase):
         self.debug = self.volume / echo_debug.DATA_DIRECTORY / echo_debug.DEBUG_DIRECTORY
         self.debug.mkdir(parents=True)
 
+    def test_owner_settings_restore_decodes_all_eight_now_playing_styles(self):
+        path = self.volume / echo_debug.DATA_DIRECTORY / "settings.bin"
+        labels = ("Cover", "Cassette", "VU meters", "Spectrum", "Cover (Full)",
+                  "LyricScope", "Chameleon Hybrid", "Studio Monitor")
+        for i, label in enumerate(labels):
+            data = bytearray(78)
+            data[:4] = b"DSST"
+            data[51] = (i & 1) << 5
+            data[52] = (i & 2) << 6
+            data[58] = (i & 4) << 4
+            path.write_bytes(data)
+            owner = echo_hw_check.decode_owner_settings(self.volume)
+            self.assertEqual(owner["now_playing_style"], label)
+            self.assertIn(f"set Now Playing style={label}",
+                          echo_hw_check.build_settings_restore_script(owner))
+        path.write_bytes(data[:58])
+        self.assertEqual(echo_hw_check.decode_owner_settings(self.volume)["now_playing_style"],
+                         "Spectrum")
+
     def write_report(self, slot=0, truncated=0, *, omit=(), **values):
         lines = [f"{key}: {value}" for key, value in (HEALTHY | values).items() if key not in omit]
         path = self.debug / f"report{slot}.txt"
