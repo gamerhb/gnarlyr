@@ -860,7 +860,8 @@ static const char *const STRINGS_ENGLISH[STRING_COUNT] = {
     [STR_CLEAR_HISTORY] = "Clear history",
     [STR_CLEAR_HISTORY_QUESTION] = "Clear history?",
     [STR_HISTORY_CLEARS] = "Clears:",
-    [STR_HISTORY_CLEARS_TEXT] = "Recap totals, rankings, play-based Smart Lists, and export history.",
+    [STR_HISTORY_CLEARS_TEXT] =
+        "Recap totals, rankings, play-based Smart Lists, and export history.",
     [STR_HISTORY_KEEPS] = "Keeps:",
     [STR_HISTORY_KEEPS_TEXT] = "Moments, favorites, and music files.",
     [STR_EXPORT_AND_CLEAR] = "Export and clear",
@@ -883,7 +884,8 @@ static const char *const STRINGS_ENGLISH[STRING_COUNT] = {
     [STR_KEY_TEST_CHORD] = "{0} + {1} {2}",
     [STR_KEY_TEST_ENTRY] = "{0} ms · {1} · {2}",
     [STR_KEY_TEST_HINT] = "Power: exit",
-    [STR_KEY_TEST_CAUTION] = "Holding Power and Vol+ for 3 s with a computer cable starts recovery mode.",
+    [STR_KEY_TEST_CAUTION] =
+        "Holding Power and Vol+ for 3 s with a computer cable starts recovery mode.",
     [STR_MENU_LONG_ACTION] = "Hold Menu",
     [STR_LONG_CURRENT] = "Default",
     [STR_PLAY_ALL_ALBUMS] = "Play all",
