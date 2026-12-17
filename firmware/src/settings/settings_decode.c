@@ -194,6 +194,10 @@ static void decode_extension(const uint8_t *extension, Settings *settings)
 
 static void read_second(const uint8_t *second, Settings *settings)
 {
+    if (settings_has_cham_prefs(second)) {
+        settings->lyric_visualizer = second[CHAM_PREF_BYTE + 3] & 7;
+        settings->chameleon_solid = (second[CHAM_PREF_BYTE + 3] & CHAM_PREF_SOLID) != 0;
+    }
     settings->status_bar_compact = (second[PANEL_BYTE] & 1u) != 0;
     settings->hide_status_logo = (second[PANEL_BYTE] & PANEL_HIDE_LOGO) != 0;
     settings->standby_enabled = (second[PANEL_BYTE] & 2u) != 0;

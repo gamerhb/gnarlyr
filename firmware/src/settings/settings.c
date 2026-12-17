@@ -170,8 +170,20 @@ static void encode_extension(const Settings *settings, uint8_t *extension)
         (uint8_t)((settings->battery_care << BATTERY_CARE_SHIFT) & BATTERY_CARE_MASK);
 }
 
+static void encode_cham_prefs(const Settings *settings, uint8_t *second)
+{
+    unsigned mode = settings->lyric_visualizer;
+    if (mode >= LYRIC_VISUAL_COUNT) mode = LYRIC_VISUAL_PRESET;
+    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid) return;
+    second[CHAM_PREF_BYTE] = 0x43;
+    second[CHAM_PREF_BYTE + 1] = 0x48;
+    second[CHAM_PREF_BYTE + 2] = 1;
+    second[CHAM_PREF_BYTE + 3] = (uint8_t)(mode | (settings->chameleon_solid ? CHAM_PREF_SOLID : 0));
+}
+
 static void encode_second(const Settings *settings, uint8_t *second)
 {
+    encode_cham_prefs(settings, second);
     second[PANEL_BYTE] = (uint8_t)(settings->status_bar_compact | settings->standby_enabled << 1 |
                                    settings->standby_power_off_option << 2 |
                                    (settings->startup_animation ? 0 : PANEL_PLAIN_START) |
@@ -297,7 +309,10 @@ void settings_encode_preserving(const Settings *settings, const uint8_t *base, u
     bytes[SECOND_FIELD + PANEL_BYTE] |= (uint8_t)(base[SECOND_FIELD + PANEL_BYTE] & PANEL_RESERVED);
     bytes[SECOND_FIELD + LONG_PRESS_BYTE] |=
         (uint8_t)(base[SECOND_FIELD + LONG_PRESS_BYTE] & (uint8_t)~LONG_PRESS_MASK);
-    for (int index = SECOND_RESERVED_BYTE; index < EXTENSION_SIZE; index++) {
+    int preserve_end = settings_has_cham_prefs(base + SECOND_FIELD) ||
+                               settings_has_cham_prefs(bytes + SECOND_FIELD)
+                           ? CHAM_PREF_BYTE : EXTENSION_SIZE;
+    for (int index = SECOND_RESERVED_BYTE; index < preserve_end; index++) {
         bytes[SECOND_FIELD + index] = base[SECOND_FIELD + index];
     }
     record_seal(bytes + SECOND_FIELD, EXTENSION_SIZE);

@@ -48,6 +48,10 @@ static const StringId NOW_PLAYING_OPTIONS[] = {STR_NOW_PLAYING_COVER, STR_NOW_PL
                                                STR_NOW_PLAYING_CASSETTE, STR_NOW_PLAYING_VU,
                                                STR_NOW_PLAYING_SPECTRUM, STR_NOW_PLAYING_LYRIC_SCOPE,
                                         STR_NOW_PLAYING_HYBRID, STR_NOW_PLAYING_STUDIO};
+static const StringId LYRIC_VISUAL_OPTIONS[] = {
+    STR_BUTTON_DEFAULT, STR_OFF, STR_VISUAL_BARS, STR_BATTERY_SEGMENTED,
+    STR_VISUAL_WAVE, STR_VISUAL_BOTH, STR_VISUAL_SEGMENTED_BOTH};
+static const StringId CHAM_BG_OPTIONS[] = {STR_CHAMELEON_GRADIENT, STR_BATTERY_SOLID};
 static const StringId THEME_OPTIONS[APPEARANCE_THEME_COUNT] = {
     STR_THEME_GRAPHITE,  STR_THEME_NEON_NOIR, STR_THEME_SUNSET,
     STR_THEME_SEA_GLASS, STR_THEME_CLASSIC,
@@ -813,6 +817,32 @@ static void choose_status_position(void *context, int index)
     choose_status_item(context, index, SETTINGS_STATUS_POSITION);
 }
 
+static int current_lyric_visualizer(const void *context)
+{
+    return settings_of(context)->lyric_visualizer;
+}
+
+static void choose_lyric_visualizer(void *context, int index)
+{
+    Settings next;
+    settings_action_candidate(context, &next);
+    next.lyric_visualizer = (uint8_t)index;
+    settings_action_publish(context, &next);
+}
+
+static int current_cham_background(const void *context)
+{
+    return settings_of(context)->chameleon_solid;
+}
+
+static void choose_cham_background(void *context, int index)
+{
+    Settings next;
+    settings_action_candidate(context, &next);
+    next.chameleon_solid = index != 0;
+    settings_action_publish(context, &next);
+}
+
 static int current_status_logo(const void *context)
 {
     return !settings_of(context)->hide_status_logo;
@@ -997,6 +1027,10 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
                                      settings_action_choose_now_playing, NULL, NULL},
     [SETTINGS_LOGO_CHOICE] = {STR_STATUS_LOGO, OFF_ON_OPTIONS, 2, current_status_logo,
                               choose_status_logo, NULL, NULL},
+    [SETTINGS_VISUALIZER_CHOICE] = {STR_LYRIC_VISUALIZER, LYRIC_VISUAL_OPTIONS, LYRIC_VISUAL_COUNT,
+                                    current_lyric_visualizer, choose_lyric_visualizer, NULL, NULL},
+    [SETTINGS_CHAM_BG_CHOICE] = {STR_CHAMELEON_BACKGROUND, CHAM_BG_OPTIONS, 2,
+                                current_cham_background, choose_cham_background, NULL, NULL},
 };
 
 static PlugState plug_state(const SettingsScreens *screens, PlugPlace place)
@@ -1284,6 +1318,8 @@ static const uint8_t ROW_CHOICES[SETTINGS_ITEM_COUNT] = {
     17,
     5,
     ROW_SPECIAL,
+    SETTINGS_VISUALIZER_CHOICE,
+    SETTINGS_CHAM_BG_CHOICE,
     SETTINGS_STANDBY_CHOICE + 2,
     3,
     SETTINGS_STANDBY_CHOICE,

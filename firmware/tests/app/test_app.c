@@ -7528,6 +7528,77 @@ static void lyric_scope_visualizer_samples_only_during_visible_playback(void)
     CHECK_EQUAL(before, fake_hal_visual_reads());
 }
 
+static void lyric_visualizer_preferences_select_and_suspend_processing(void)
+{
+    start_app_with_library();
+    open_setting(SETTINGS_DATE_TIME_INDEX + 1);
+    CHECK(title_is("Visualizer"));
+    move_down(1);
+    tap(KEY_PLAY);
+    CHECK(title_is("Display & text"));
+    move_down(1);
+    tap(KEY_PLAY);
+    CHECK(title_is("Chameleon background"));
+    move_down(1);
+    tap(KEY_PLAY);
+    Settings saved;
+    CHECK(saved_settings(&saved));
+    CHECK_EQUAL(LYRIC_VISUAL_OFF, saved.lyric_visualizer);
+    CHECK(saved.chameleon_solid);
+    restart_app();
+    wait_ms(SPLASH_MS);
+    play_first_album_track();
+    StyleSwitches switches = style_switches_begin();
+    switch_style_in_quick_settings(&switches, NOW_PLAYING_STUDIO);
+    int before = fake_hal_visual_reads();
+    for (int i = 0; i < 10; ++i) wait_ms(50);
+    CHECK_EQUAL(before, fake_hal_visual_reads());
+    CHECK_EQUAL(RED_COVER, fake_hal_pixel(60, 80));
+    CHECK(saved_settings(&saved));
+    CHECK_EQUAL(LYRIC_VISUAL_OFF, saved.lyric_visualizer);
+    CHECK(saved.chameleon_solid);
+}
+
+static void lyric_visualizer_modes_render_signal_and_skip_off(void)
+{
+    static uint32_t samples[512 * 2];
+    for (unsigned i = 0; i < 512; ++i) {
+        int32_t sample = i % 32 < 16 ? 16000 : -16000;
+        samples[2 * i] = (uint32_t)sample << 16;
+        samples[2 * i + 1] = (uint32_t)sample << 16;
+    }
+    for (int mode = LYRIC_VISUAL_OFF; mode < LYRIC_VISUAL_COUNT; ++mode) {
+        start_app_with_library();
+        SettingsStore store;
+        settings_store_load(&store);
+        settings_set_now_playing_style(&store.settings, NOW_PLAYING_LYRIC_SCOPE);
+        store.settings.lyric_visualizer = (uint8_t)mode;
+        uint8_t bytes[SETTINGS_FILE_SIZE];
+        settings_encode(&store.settings, bytes);
+        CHECK(hal_internal_file_write(SETTINGS_STORE_PATH, bytes, sizeof bytes));
+        restart_app();
+        wait_ms(SPLASH_MS);
+        fake_hal_set_visual_buffer((AudioVisualBuffer){samples, 512, 480, 512, 44100});
+        play_first_album_track();
+        int before = fake_hal_visual_reads();
+        for (int i = 0; i < 10; ++i) wait_ms(50);
+        if (mode == LYRIC_VISUAL_OFF) {
+            CHECK_EQUAL(before, fake_hal_visual_reads());
+            continue;
+        }
+        CHECK(fake_hal_visual_reads() > before);
+        Color accent = app_theme()->colors.accent;
+        unsigned live = 0, silent = 0;
+        for (int y = 130; y < 190; ++y)
+            for (int x = 170; x < 460; ++x) live += fake_hal_pixel(x, y) == accent;
+        fake_hal_set_visual_buffer((AudioVisualBuffer){0});
+        for (int i = 0; i < 6; ++i) wait_ms(50);
+        for (int y = 130; y < 190; ++y)
+            for (int x = 170; x < 460; ++x) silent += fake_hal_pixel(x, y) == accent;
+        CHECK(live > silent);
+    }
+}
+
 static void lyric_preset_portrait(NowPlayingStyle preset, TextSize size)
 {
     start_app_with_library();
@@ -11042,6 +11113,8 @@ int main(void)
         TEST_CASE(lyric_scope_follows_sidecar_and_preserves_playback),
         TEST_CASE(lyric_scope_visualizer_samples_only_during_visible_playback),
         TEST_CASE(lyric_scope_portrait_renders_art_and_timed_text),
+        TEST_CASE(lyric_visualizer_preferences_select_and_suspend_processing),
+        TEST_CASE(lyric_visualizer_modes_render_signal_and_skip_off),
         TEST_CASE(lyric_presets_switch_with_art_and_lyrics),
         TEST_CASE(lyric_presets_portrait_and_large_text),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_playing),

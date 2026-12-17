@@ -1499,6 +1499,43 @@ static void edge_to_edge_now_playing_style_round_trips_and_keeps_older_bits_clea
     CHECK_EQUAL(0x80, bytes[EXTENSION_FIELD + 14]);
 }
 
+static void lyric_visual_preferences_round_trip_reset_and_preserve_unknown_bytes(void)
+{
+    Settings original = settings_defaults(), decoded;
+    CHECK_EQUAL(LYRIC_VISUAL_PRESET, original.lyric_visualizer);
+    CHECK(!original.chameleon_solid);
+    uint8_t base[SETTINGS_FILE_SIZE], saved[SETTINGS_FILE_SIZE];
+    settings_encode(&original, base);
+    base[SECOND_FIELD + 3] = 0xA5;
+    base[SECOND_FIELD + 12] = 0x43;
+    base[SECOND_FIELD + 13] = 0x48;
+    base[SECOND_FIELD + 14] = 2;
+    base[SECOND_FIELD + 15] = 0x0D;
+    rewrite_checksum(base);
+    CHECK(settings_decode(base, sizeof base, &decoded));
+    CHECK_EQUAL(LYRIC_VISUAL_PRESET, decoded.lyric_visualizer);
+    CHECK(!decoded.chameleon_solid);
+    settings_encode_preserving(&decoded, base, saved);
+    CHECK_EQUAL(2, saved[SECOND_FIELD + 14]);
+    CHECK_EQUAL(0x0D, saved[SECOND_FIELD + 15]);
+    for (int mode = LYRIC_VISUAL_PRESET; mode < LYRIC_VISUAL_COUNT; ++mode) {
+        original.lyric_visualizer = (uint8_t)mode;
+        original.chameleon_solid = true;
+        settings_encode_preserving(&original, base, saved);
+        CHECK(settings_decode(saved, sizeof saved, &decoded));
+        CHECK_EQUAL(mode, decoded.lyric_visualizer);
+        CHECK(decoded.chameleon_solid);
+        CHECK_EQUAL(0xA5, saved[SECOND_FIELD + 3]);
+    }
+    decoded.lyric_visualizer = LYRIC_VISUAL_PRESET;
+    decoded.chameleon_solid = false;
+    settings_encode_preserving(&decoded, saved, base);
+    CHECK(settings_decode(base, sizeof base, &decoded));
+    CHECK_EQUAL(LYRIC_VISUAL_PRESET, decoded.lyric_visualizer);
+    CHECK(!decoded.chameleon_solid);
+    CHECK_EQUAL(0, base[SECOND_FIELD + 12]);
+}
+
 static void lyric_presets_round_trip_all_three_style_bits(void)
 {
     for (int style = NOW_PLAYING_LYRIC_SCOPE; style < NOW_PLAYING_STYLE_COUNT; ++style) {
@@ -1733,6 +1770,7 @@ int main(void)
         TEST_CASE(safe_start_volume_off_keeps_the_volume),
         TEST_CASE(edge_to_edge_now_playing_style_round_trips_and_keeps_older_bits_clear),
         TEST_CASE(lyric_presets_round_trip_all_three_style_bits),
+        TEST_CASE(lyric_visual_preferences_round_trip_reset_and_preserve_unknown_bytes),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

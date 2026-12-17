@@ -192,6 +192,17 @@ enum {
     SETTINGS_STATUS_SEGMENTED = 8
 };
 
+typedef enum LyricVisualizerMode {
+    LYRIC_VISUAL_PRESET,
+    LYRIC_VISUAL_OFF,
+    LYRIC_VISUAL_BARS,
+    LYRIC_VISUAL_SEGMENTED,
+    LYRIC_VISUAL_WAVE,
+    LYRIC_VISUAL_BOTH,
+    LYRIC_VISUAL_SEGMENTED_BOTH,
+    LYRIC_VISUAL_COUNT
+} LyricVisualizerMode;
+
 typedef struct Settings {
     uint8_t brightness;
     uint8_t screen_timeout;
@@ -233,6 +244,8 @@ typedef struct Settings {
     uint16_t home_hidden;
     bool status_bar_compact;
     bool hide_status_logo;
+    uint8_t lyric_visualizer;
+    bool chameleon_solid;
     bool standby_enabled;
     uint8_t standby_power_off_option;
     bool startup_animation;

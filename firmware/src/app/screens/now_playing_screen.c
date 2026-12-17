@@ -943,23 +943,47 @@ static NowPlayingFrame edge_to_edge_frame(const Theme *theme)
                              {column, high - 24, width, 22}};
 }
 
-/* Sample once per 100 ms, only when the animation hook sees a visible screen. */
+static LyricVisualizerMode lyric_visual_mode(const NowPlayingScreen *np)
+{
+    unsigned mode = np->config.settings->lyric_visualizer;
+    if (mode == LYRIC_VISUAL_PRESET || mode >= LYRIC_VISUAL_COUNT) {
+        return style_of(np) == NOW_PLAYING_STUDIO ? LYRIC_VISUAL_SEGMENTED_BOTH : LYRIC_VISUAL_BOTH;
+    }
+    return (LyricVisualizerMode)mode;
+}
+
+static bool lyric_visual_bars(LyricVisualizerMode mode)
+{
+    return mode == LYRIC_VISUAL_BARS || mode == LYRIC_VISUAL_SEGMENTED ||
+           mode == LYRIC_VISUAL_BOTH || mode == LYRIC_VISUAL_SEGMENTED_BOTH;
+}
+
+static bool lyric_visual_wave(LyricVisualizerMode mode)
+{
+    return mode == LYRIC_VISUAL_WAVE || mode == LYRIC_VISUAL_BOTH ||
+           mode == LYRIC_VISUAL_SEGMENTED_BOTH;
+}
 static bool lyric_scope_animate(NowPlayingScreen *np, FrameDiff *diff, bool visible)
 {
     (void)diff;
     LyricVisualWork *work = playing_work_lyric_visual();
-    if (!visible || !np->status.has_track || np->status.state != PLAYER_PLAYING) {
+    LyricVisualizerMode mode = lyric_visual_mode(np);
+    if (!visible || mode == LYRIC_VISUAL_OFF || !np->status.has_track ||
+        np->status.state != PLAYER_PLAYING) {
         bool changed = work->active;
         work->active = false;
         return visible && changed;
     }
     uint32_t token = player_token(np->config.player);
-    if (work->active && work->token == token &&
+    if (work->active && work->token == token && work->mode == mode &&
         np->now_ms - work->updated_ms < AUDIO_VISUAL_FRAME_MS) return false;
     AudioVisualBuffer buffer = hal_audio_visual_buffer();
-    AudioVisualLevels levels = audio_visual_measure(&work->fft, buffer, true);
-    for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) work->bands[i] = levels.band[i];
-    audio_visual_waveform(buffer, work->wave);
+    if (lyric_visual_bars(mode)) {
+        AudioVisualLevels levels = audio_visual_measure(&work->fft, buffer, true);
+        for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) work->bands[i] = levels.band[i];
+    }
+    if (lyric_visual_wave(mode)) audio_visual_waveform(buffer, work->wave);
+    work->mode = (uint8_t)mode;
     work->token = token;
     work->updated_ms = np->now_ms;
     work->active = true;
@@ -973,13 +997,16 @@ static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect a
     const LyricVisualWork *work = playing_work_current_visual();
     bool active = work != NULL && work->active && work->token == player_token(np->config.player) &&
                   np->status.state == PLAYER_PLAYING;
-    int bars_height = area.height * 2 / 3;
+    LyricVisualizerMode mode = lyric_visual_mode(np);
+    active = active && work->mode == mode;
+    bool bars = lyric_visual_bars(mode), wave = lyric_visual_wave(mode);
+    int bars_height = bars ? (wave ? area.height * 2 / 3 : area.height) : 0;
     int bars_bottom = area.y + bars_height;
-    for (int i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
+    for (int i = 0; bars && i < AUDIO_VISUAL_BANDS; ++i) {
         int left = area.x + i * area.width / AUDIO_VISUAL_BANDS;
         int right = area.x + (i + 1) * area.width / AUDIO_VISUAL_BANDS - 1;
         int height = active ? work->bands[i] * bars_height / 255 : 0;
-        if (style_of(np) == NOW_PLAYING_STUDIO) {
+        if (mode == LYRIC_VISUAL_SEGMENTED || mode == LYRIC_VISUAL_SEGMENTED_BOTH) {
             int step = bars_height >= 30 ? 5 : 3;
             int cells = bars_height / step;
             int lit = active ? (work->bands[i] * cells + 127) / 255 : 0;
@@ -994,7 +1021,8 @@ static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect a
                              theme->colors.accent);
         }
     }
-    int wave_top = bars_bottom + 2;
+    if (!wave) return;
+    int wave_top = bars ? bars_bottom + 2 : area.y;
     int wave_height = area.y + area.height - wave_top;
     if (wave_height < 2) return;
     int mid = wave_top + wave_height / 2;
@@ -1071,6 +1099,7 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
     int lyrics_end = bottom - transport - pad / 2;
     int available = lyrics_end - y - 3 * small - 4;
     int visual_height = portrait ? (studio ? 84 : hybrid ? 52 : 78) : (studio ? 44 : 38);
+    if (lyric_visual_mode(np) == LYRIC_VISUAL_OFF) visual_height = 0;
     if (visual_height > available) visual_height = available;
     if (visual_height < 8) visual_height = 0;
     Rect visual = {x, lyrics_end - visual_height, w, visual_height};
@@ -1116,7 +1145,7 @@ static void draw(void *context, Canvas *canvas)
     }
     bool artwork = !bleed && theme_art_draw(theme, canvas, THEME_ART_NOW_PLAYING, content);
     if (!artwork && !full) {
-        if (theme->appearance == UINT8_MAX - 1) {
+        if (theme->appearance == UINT8_MAX - 1 && !now_playing->config.settings->chameleon_solid) {
             canvas_fill_gradient(canvas, content, theme->colors.backdrop_top,
                                  theme->colors.backdrop_bottom);
         } else {
