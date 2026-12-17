@@ -27,6 +27,7 @@
 #include "debug_runner.h"
 #include "debug_screenshot.h"
 #include "default_theme.h"
+#include "../../../experiments/chameleon/native_theme.h"
 #include "draw_profile.h"
 #include "extension_entry.h"
 #include "extra_font.h"
@@ -126,6 +127,10 @@ typedef struct AppState {
     uint8_t headphones_chosen;
     Theme theme;
     ThemeRuntime themes;
+    ChamNative chameleon;
+    uint32_t chameleon_token;
+    uint32_t chameleon_generation;
+    bool chameleon_shown;
     Orientation shown_orientation;
     bool rocker_swapped[KEY_COUNT];
     FavoritesStore favorites;
@@ -1774,6 +1779,56 @@ static void follow_appearance(void)
     default_theme_set_status_bar(&app.theme, shown->status_bar_compact);
 }
 
+/* Only consume a decoded cover after Now Playing has refreshed its track identity.
+ * Outside Now Playing retain the last palette only while the playback token matches. */
+static void follow_chameleon(void)
+{
+    unsigned base = app.themes.shown_base;
+    bool enabled = (app.themes.stored || app.themes.previewing) && !app.themes.active &&
+                   base >= THEME_CHAMELEON && base < THEME_NATIVE_COUNT;
+    if (enabled) {
+        PlayerStatus status = player_status(&app.player);
+        uint32_t token = app.player.current_token;
+        ChamMode mode = base == THEME_CHAMELEON_LIGHT ? CHAM_LIGHT
+                        : base == THEME_CHAMELEON_DARK ? CHAM_DARK : CHAM_ADAPTIVE;
+        const NowPlayingScreen *np = &app.screens.now_playing;
+        bool visible = top_screen() == &np->screen;
+        if (app.chameleon_token != token || !status.has_track ||
+            app.chameleon_generation != app.covers.full_generation) {
+            app.chameleon.known = false;
+            app.chameleon.valid = false;
+        }
+        app.chameleon_token = token;
+        app.chameleon_generation = app.covers.full_generation;
+        if ((visible || app.chameleon.valid) && status.has_track && np->has_text &&
+            np->text_track == status.track) {
+            Image image = {0};
+            if ((np->album_index == LIBRARY_NONE && app.covers.full_track != status.track) ||
+                cover_cache_full(&app.covers, np->album_index, &image) != COVER_LOADED) {
+                image = (Image){0};
+            }
+            if (cham_native_update(&app.chameleon, app.covers.full_generation, mode, image)) {
+                app.render_urgent = true;
+            }
+        }
+        if (app.chameleon.valid) {
+            cham_native_theme(&app.chameleon, &app.theme, &app.theme);
+            app.theme.appearance = UINT8_MAX - 1;
+            notice_theme.colors = app.theme.colors;
+            notice_theme.horizon = app.theme.horizon;
+            notice_theme.header_rule = app.theme.header_rule;
+        }
+    } else {
+        app.chameleon.known = false;
+        app.chameleon.valid = false;
+    }
+    bool shown = enabled && app.chameleon.valid;
+    if (shown != app.chameleon_shown) {
+        app.chameleon_shown = shown;
+        app.render_urgent = true;
+    }
+}
+
 static void start_hardware(uint32_t now_ms)
 {
     power_policy_init(&app.power, settings_screen_timeout_ms(&app.settings.settings), now_ms);
@@ -2679,6 +2734,7 @@ CORE_SEAM void app_step(void)
     if (!app.saying_goodbye) {
         follow_appearance();
         update_screen(now_ms);
+        follow_chameleon();
     }
     follow_usb_chooser(now_ms);
     commit_dac_headphones();

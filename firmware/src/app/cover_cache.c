@@ -11,6 +11,7 @@ static void clear_slots(CoverCache *cache)
         cache->halves[slot].state = COVER_EMPTY;
         cache->halves[slot].position = -1;
     }
+    cache->full_generation++;
     cache->full_record = 0;
     cache->full_state = COVER_EMPTY;
 }
@@ -65,6 +66,7 @@ bool cover_cache_load_full(CoverCache *cache, uint16_t album)
     if (cover_cache_full(cache, album, &ignored) != COVER_EMPTY) {
         return false;
     }
+    cache->full_generation++;
     cache->full_album = album;
     uint32_t record = 0;
     uint32_t key = library_album_key(cache->library, album);

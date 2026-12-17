@@ -9,24 +9,40 @@
 static const StringId BUILTINS[] = {STR_THEME_GRAPHITE, STR_THEME_NEON_NOIR, STR_THEME_SUNSET,
                                     STR_THEME_SEA_GLASS, STR_THEME_CLASSIC};
 
+static int pack_end(void)
+{
+    return APPEARANCE_THEME_COUNT + theme_picker_catalog()->count;
+}
+
+static int native_index(int index)
+{
+    return index < APPEARANCE_THEME_COUNT ? index
+           : index >= pack_end() ? THEME_CHAMELEON + index - pack_end() : -1;
+}
+
 static int count(const void *context)
 {
     (void)context;
-    return APPEARANCE_THEME_COUNT + theme_picker_catalog()->count;
+    return pack_end() + THEME_NATIVE_COUNT - THEME_CHAMELEON;
 }
 
 static const char *label(const void *context, int index)
 {
     (void)context;
-    return index < APPEARANCE_THEME_COUNT
-               ? i18n_text(BUILTINS[index])
-               : theme_picker_catalog()->entries[index - APPEARANCE_THEME_COUNT].name;
+    if (index < APPEARANCE_THEME_COUNT) {
+        return i18n_text(BUILTINS[index]);
+    }
+    if (index >= pack_end()) {
+        static const char *const names[] = {"Chameleon", "Chameleon Light", "Chameleon Dark"};
+        return names[index - pack_end()];
+    }
+    return theme_picker_catalog()->entries[index - APPEARANCE_THEME_COUNT].name;
 }
 
 static const char *detail(const void *context, int index)
 {
     (void)context;
-    if (index < APPEARANCE_THEME_COUNT) {
+    if (native_index(index) >= 0) {
         return NULL;
     }
     const ThemeCatalogEntry *entry =
@@ -81,8 +97,9 @@ static void preview(ThemePicker *picker)
     runtime->previewing = true;
     runtime->shown_base = runtime->saved_base;
     theme_runtime_close(runtime);
-    if (index < APPEARANCE_THEME_COUNT) {
-        runtime->shown_base = (uint8_t)index;
+    int builtin = native_index(index);
+    if (builtin >= 0) {
+        runtime->shown_base = (uint8_t)builtin;
     } else {
         preview_pack(picker, runtime, index - APPEARANCE_THEME_COUNT);
     }
@@ -110,18 +127,19 @@ static ScreenAction select_theme(void *context, int index)
 {
     ThemePicker *picker = context;
     ThemeRuntime *runtime = runtime_of(picker);
-    if (index >= APPEARANCE_THEME_COUNT &&
-        !pack_unchanged(runtime, index - APPEARANCE_THEME_COUNT)) {
+    int builtin = native_index(index);
+    if (builtin < 0 && !pack_unchanged(runtime, index - APPEARANCE_THEME_COUNT)) {
         toast_show(picker->screens->context.toast, i18n_text(STR_THEME_DAMAGED), picker->now_ms);
         return screen_action_none();
     }
-    if (!theme_runtime_save(runtime, index < APPEARANCE_THEME_COUNT ? index : -1)) {
+    if (!theme_runtime_save(runtime, builtin)) {
         toast_show(picker->screens->context.toast, i18n_text(STR_SETTINGS_NOT_SAVED),
                    picker->now_ms);
         return screen_action_none();
     }
-    if (index < APPEARANCE_THEME_COUNT) {
-        default_theme_set_appearance(picker->screens->context.styled_theme, (AppearanceTheme)index);
+    if (builtin >= 0) {
+        default_theme_set_appearance(picker->screens->context.styled_theme,
+            builtin < APPEARANCE_THEME_COUNT ? (AppearanceTheme)builtin : APPEARANCE_NEON_NOIR);
     }
     return screen_action_pop();
 }
@@ -146,7 +164,8 @@ static void enter(void *context, uint32_t now_ms)
         runtime->saved_base = (uint8_t)picker->screens->context.settings->settings.appearance;
     }
     theme_catalog_scan(theme_picker_catalog());
-    int selected = runtime->saved_base;
+    int selected = runtime->saved_base < THEME_CHAMELEON ? runtime->saved_base
+                   : pack_end() + runtime->saved_base - THEME_CHAMELEON;
     for (unsigned at = 0; at < theme_picker_catalog()->count; at++) {
         if (theme_picker_catalog()->entries[at].valid &&
             theme_catalog_same_id(runtime->saved_id, theme_picker_catalog()->entries[at].id)) {

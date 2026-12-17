@@ -36,6 +36,7 @@ typedef struct CoverCache {
     uint16_t full_album;
     uint16_t full_track;
     uint32_t full_record;
+    uint32_t full_generation;
     CoverState full_state;
     Color full[COVER_FULL_PIXELS];
 } CoverCache;

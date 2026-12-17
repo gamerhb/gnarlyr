@@ -377,6 +377,7 @@ static void load_track_cover(CoverCache *cache, uint16_t track)
     uint32_t record;
     cache->full_album = LIBRARY_NONE;
     cache->full_track = track;
+    cache->full_generation++;
     cache->full_record = 0;
     cache->full_state = COVER_MISSING;
     if (cache->available && library_read_track(cache->library, track, &row) &&
@@ -940,7 +941,12 @@ static void draw(void *context, Canvas *canvas)
     }
     bool artwork = !bleed && theme_art_draw(theme, canvas, THEME_ART_NOW_PLAYING, content);
     if (!artwork && !full) {
-        canvas_fill_rect(canvas, content, theme->colors.background);
+        if (theme->appearance == UINT8_MAX - 1) {
+            canvas_fill_gradient(canvas, content, theme->colors.backdrop_top,
+                                 theme->colors.backdrop_bottom);
+        } else {
+            canvas_fill_rect(canvas, content, theme->colors.background);
+        }
     }
     int lift = full ? 0 : now_playing_title_lift(theme);
     if (!full) {

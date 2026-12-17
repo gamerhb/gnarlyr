@@ -12,7 +12,7 @@ static uint16_t mix(uint16_t a,uint16_t b,unsigned weight) {
 }
 static unsigned luma(uint16_t c) { return (2126u*lin32[c>>11]+7152u*lin64[(c>>5)&63]+722u*lin32[c&31]+5000)/10000; }
 unsigned cham_contrast(uint16_t a,uint16_t b) { unsigned x=luma(a),y=luma(b); if(x<y){unsigned t=x;x=y;y=t;} return 100*(x+500)/(y+500); }
-static unsigned bucket(uint16_t c) { return ((c>>13)<<6)|(((c>>8)&7)<<3)|((c>>2)&7); }
+static unsigned bucket(uint16_t c) { return (unsigned)(((c>>13)<<6)|(((c>>8)&7)<<3)|((c>>2)&7)); }
 static uint16_t representative(unsigned i) { return pack((RGB){((i>>6)&7)*255/7,((i>>3)&7)*255/7,(i&7)*255/7}); }
 static unsigned chroma(uint16_t c) {RGB v=unpack(c);unsigned hi=v.r,lo=v.r;if(v.g>hi)hi=v.g;if(v.b>hi)hi=v.b;if(v.g<lo)lo=v.g;if(v.b<lo)lo=v.b;return hi-lo;}
 static unsigned distance(uint16_t a,uint16_t b){RGB x=unpack(a),y=unpack(b);int r=(int)x.r-(int)y.r,g=(int)x.g-(int)y.g,bv=(int)x.b-(int)y.b;return (unsigned)(r*r+g*g+bv*bv);}

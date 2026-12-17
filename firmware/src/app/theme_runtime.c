@@ -46,7 +46,10 @@ static StoreLoad check_selection(void *context, uint8_t bank, const StoreHeader 
         return load;
     }
     return again.generation == header->generation && again.bytes == 17 && again.binding == 0 &&
-                   again.count == 0 && block[STORE_FIELD_BYTES + 16] < APPEARANCE_THEME_COUNT
+                   again.count == 0 &&
+                   (block[STORE_FIELD_BYTES + 16] < APPEARANCE_THEME_COUNT ||
+                    (block[STORE_FIELD_BYTES + 16] < THEME_NATIVE_COUNT &&
+                     theme_catalog_same_id(block + STORE_FIELD_BYTES, (const uint8_t[16]){0})))
                ? STORE_READY
                : STORE_CORRUPT;
 }
@@ -122,6 +125,9 @@ void theme_runtime_restore(ThemeRuntime *runtime)
     static const uint8_t none[16] = {0};
     runtime->shown_base =
         theme_catalog_same_id(runtime->saved_id, none) ? runtime->saved_base : APPEARANCE_NEON_NOIR;
+    if (runtime->shown_base >= THEME_CHAMELEON) {
+        return;
+    }
     ThemeCatalog *catalog = theme_picker_catalog();
     for (int attempt = 0; attempt < THEME_DAMAGED_REMEMBERED; attempt++) {
         theme_catalog_scan(catalog);
@@ -148,6 +154,9 @@ void theme_runtime_boot(ThemeRuntime *runtime)
 
 bool theme_runtime_save(ThemeRuntime *runtime, int builtin)
 {
+    if (builtin >= THEME_NATIVE_COUNT || (builtin < 0 && !runtime->active)) {
+        return false;
+    }
     if (hal_internal_file_reserve(THEME_SELECTION_PATH, 1024) == HAL_RESERVE_CREATED) {
         runtime->blocked = false;
     }

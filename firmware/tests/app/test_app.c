@@ -2875,8 +2875,9 @@ static void scrolling_themes_previews_each_palette_without_saving(void)
         CHECK_EQUAL(APPEARANCE_GRAPHITE, settings.appearance);
         tap(KEY_VOLUME_UP);
     }
+    move_down(THEME_NATIVE_COUNT - THEME_CHAMELEON);
     check_theme_header(APPEARANCE_GRAPHITE);
-    tap(KEY_VOLUME_DOWN);
+    move_up(THEME_NATIVE_COUNT - THEME_CHAMELEON + 1);
     check_theme_header(APPEARANCE_CLASSIC);
 }
 
@@ -2939,7 +2940,7 @@ static void leaving_or_stopping_during_a_preview_keeps_the_saved_palette(void)
     restart_app();
     wait_ms(SPLASH_MS);
     open_setting(SETTINGS_THEME_INDEX);
-    tap(KEY_VOLUME_DOWN);
+    move_up(THEME_NATIVE_COUNT - THEME_CHAMELEON + 1);
     check_theme_header(APPEARANCE_CLASSIC);
     app_stop();
     restart_app();
@@ -8089,6 +8090,33 @@ static void now_playing_shows_the_album_cover(void)
     CHECK_EQUAL(0xF800, cover_probe());
 }
 
+static void chameleon_tracks_loaded_cover_and_falls_back_without_art(void)
+{
+    open_theme_with_a_saved_graphite_palette();
+    move_down(APPEARANCE_THEME_COUNT + 1); /* forced light, no external packs */
+    tap(KEY_PLAY);
+    CHECK(title_is("Display & text"));
+    check_saved_theme_selection((AppearanceTheme)THEME_CHAMELEON_LIGHT);
+    restart_app();
+    wait_ms(SPLASH_MS);
+    CHECK(title_is("Home"));
+    play_first_album_track();
+    wait_ms(SLIDE_DURATION_MS);
+    step();
+    CHECK_EQUAL(UINT8_MAX - 1, app_theme()->appearance);
+    CHECK_EQUAL(0, app_theme()->colors.text);
+    CHECK(app_theme()->colors.background != app_theme()->colors.backdrop_bottom);
+    tap(KEY_BACK);
+    CHECK_EQUAL(UINT8_MAX - 1, app_theme()->appearance);
+    tap(KEY_BACK);
+    move_down(1);
+    tap(KEY_PLAY);
+    tap(KEY_PLAY);
+    wait_ms(SLIDE_DURATION_MS);
+    step();
+    CHECK_EQUAL(APPEARANCE_NEON_NOIR, app_theme()->appearance);
+}
+
 static void now_playing_without_a_cover_shows_the_cassette(void)
 {
     start_app_with_library();
@@ -10504,6 +10532,7 @@ int main(void)
         TEST_CASE(ignored_power_taps_leave_the_screen_on_but_a_hold_still_switches_off),
         TEST_CASE(a_clock_that_does_not_lock_stays_where_it_was),
         TEST_CASE(menu_does_nothing_while_nothing_plays),
+        TEST_CASE(chameleon_tracks_loaded_cover_and_falls_back_without_art),
         TEST_CASE(now_playing_shows_the_album_cover),
         TEST_CASE(now_playing_without_a_cover_shows_the_cassette),
         TEST_CASE(now_playing_keys_control_the_player),

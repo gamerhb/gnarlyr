@@ -593,7 +593,7 @@ static void invalid_selection_metadata_is_never_restored(void)
         } else if (invalid == 2) {
             header.count = 1;
         } else {
-            bytes[STORE_FIELD_BYTES + 16] = APPEARANCE_THEME_COUNT;
+            bytes[STORE_FIELD_BYTES + 16] = THEME_NATIVE_COUNT;
         }
         store_encode(&kind, &header, bytes);
         CHECK(hal_internal_file_write(THEME_SELECTION_PATH, bytes, sizeof bytes));
@@ -881,9 +881,28 @@ static void large_lossless_tile_wraps_vertically_without_pixel_errors(void)
     theme_runtime_close(&runtime);
 }
 
+static void native_chameleon_choices_persist_and_restore(void)
+{
+    reset();
+    ThemeRuntime runtime = {0};
+    theme_runtime_boot(&runtime);
+    for (int mode = THEME_CHAMELEON; mode < THEME_NATIVE_COUNT; ++mode) {
+        CHECK(theme_runtime_save(&runtime, mode));
+        theme_runtime_boot(&runtime);
+        CHECK(runtime.stored);
+        CHECK(!runtime.active);
+        CHECK_EQUAL(mode, runtime.saved_base);
+        CHECK_EQUAL(mode, runtime.shown_base);
+    }
+    CHECK(theme_runtime_save(&runtime, APPEARANCE_CLASSIC));
+    theme_runtime_boot(&runtime);
+    CHECK_EQUAL(APPEARANCE_CLASSIC, runtime.shown_base);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
+        TEST_CASE(native_chameleon_choices_persist_and_restore),
         TEST_CASE(a_saved_pack_survives_restart_and_a_damaged_or_missing_pack_falls_back),
         TEST_CASE(applying_a_pack_preserves_fonts_layout_and_all_palette_roles),
         TEST_CASE(pack_art_draws_with_no_ui_module_loaded),
