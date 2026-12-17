@@ -1,4 +1,4 @@
-set(ECHO_SCREEN_MODULES views settings library listening dsp ogg process extension playing effects source dsd equalizer ape_wma trial stage format reserve lyric)
+set(ECHO_SCREEN_MODULES views settings library listening dsp ogg process extension playing effects source dsd equalizer ape_wma trial stage format reserve lyric palette)
 set(ECHO_SCREEN_MODULE_SHARED_SOURCES
     src/codec/flac.c src/codec/flac_bits.c platform/device/logic/dac_eq.c
 )
@@ -178,6 +178,11 @@ set(ECHO_SCREEN_MODULE_SOURCES_lyric
     src/app/browse_sections.c
     src/app/artist_album.c
     src/app/song_actions.c
+)
+set(ECHO_SCREEN_MODULE_SOURCES_palette
+    src/app/modules/palette_module.c
+    ../experiments/chameleon/chameleon.c
+    ../experiments/chameleon/native_theme.c
 )
 set(ECHO_SCREEN_MODULE_SOURCES_equalizer
     platform/device/board/storage_list.c
@@ -401,6 +406,11 @@ else()
 endif()
 
 function(echo_screen_module_owner source target_variable name_variable)
+    if(source MATCHES "^[.][.]/experiments/chameleon/(.+)$")
+        set(${target_variable} echo_app PARENT_SCOPE)
+        set(${name_variable} ../../../experiments/chameleon/${CMAKE_MATCH_1} PARENT_SCOPE)
+        return()
+    endif()
     if(source MATCHES "^platform/device/(board/.+)$")
         set(${target_variable} echo_device PARENT_SCOPE)
         set(${name_variable} ${CMAKE_MATCH_1} PARENT_SCOPE)

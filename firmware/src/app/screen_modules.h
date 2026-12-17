@@ -22,6 +22,7 @@ typedef enum ScreenModule {
     SCREEN_MODULE_TRIAL = 15,
     SCREEN_MODULE_STAGE = 16,
     SCREEN_MODULE_LYRIC = 19,
+    SCREEN_MODULE_PALETTE = 20,
     SCREEN_MODULE_FORMAT = 17
 } ScreenModule;
 

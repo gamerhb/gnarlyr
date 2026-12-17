@@ -27,7 +27,7 @@
 #include "debug_runner.h"
 #include "debug_screenshot.h"
 #include "default_theme.h"
-#include "../../../experiments/chameleon/native_theme.h"
+#include "chameleon_cache.h"
 #include "draw_profile.h"
 #include "extension_entry.h"
 #include "extra_font.h"
@@ -127,10 +127,7 @@ typedef struct AppState {
     uint8_t headphones_chosen;
     Theme theme;
     ThemeRuntime themes;
-    ChamNative chameleon;
-    uint32_t chameleon_token;
-    uint32_t chameleon_generation;
-    bool chameleon_shown;
+    ChameleonCache chameleon;
     Orientation shown_orientation;
     bool rocker_swapped[KEY_COUNT];
     FavoritesStore favorites;
@@ -1782,63 +1779,46 @@ static void follow_appearance(void)
 
 static void follow_chameleon(void)
 {
+    ChameleonCache *cache = &app.chameleon;
     unsigned base = app.themes.shown_base;
-    bool enabled = (app.themes.stored || app.themes.previewing) && !app.themes.active &&
-                   base >= THEME_CHAMELEON && base < THEME_NATIVE_COUNT;
-    if (enabled) {
-        const Player *player = &app.player;
-        uint32_t token = player->current_token;
-        const CoverCache *covers = &app.covers;
-        ChamMode mode = base == THEME_CHAMELEON_LIGHT ? CHAM_LIGHT
-                        : base == THEME_CHAMELEON_DARK ? CHAM_DARK : CHAM_ADAPTIVE;
-        const NowPlayingScreen *np = &app.screens.now_playing;
-        bool visible = top_screen() == &np->screen;
-        bool same_cover = player->has_track && app.chameleon.valid &&
-                          app.chameleon_generation == covers->full_generation;
-        if (same_cover && app.chameleon_token != token) {
-            if (covers->full_album == LIBRARY_NONE) {
-                same_cover = covers->full_track == player->track;
-            } else {
-                LibraryTrack record;
-                same_cover = library_read_track(player->library, player->track, &record) &&
-                             record.album == covers->full_album;
-            }
-        }
-        if (!same_cover && (app.chameleon_token != token || !player->has_track ||
-                            app.chameleon_generation != covers->full_generation)) {
-            app.chameleon.known = false;
-            app.chameleon.valid = false;
-        }
-        app.chameleon_token = token;
-        app.chameleon_generation = covers->full_generation;
-        bool current = visible && player->has_track && np->has_text &&
-                       np->text_track == player->track;
-        if (current || same_cover) {
-            uint16_t album = current ? np->album_index : covers->full_album;
-            Image image = {0};
-            if ((album == LIBRARY_NONE && covers->full_track != player->track) ||
-                cover_cache_full(covers, album, &image) != COVER_LOADED) {
-                image = (Image){0};
-            }
-            if (cham_native_update(&app.chameleon, covers->full_generation, mode, image)) {
-                app.render_urgent = true;
-            }
-        }
-        if (app.chameleon.valid) {
-            cham_native_theme(&app.chameleon, &app.theme, &app.theme);
-            app.theme.appearance = UINT8_MAX - 1;
-            notice_theme.colors = app.theme.colors;
-            notice_theme.horizon = app.theme.horizon;
-            notice_theme.header_rule = app.theme.header_rule;
-        }
-    } else {
-        app.chameleon.known = false;
-        app.chameleon.valid = false;
+    const Player *player = &app.player;
+    if (!(app.themes.stored || app.themes.previewing) || app.themes.active ||
+        base < THEME_CHAMELEON || base >= THEME_NATIVE_COUNT || !player->has_track) {
+        app.render_urgent |= cache->valid;
+        cache->valid = false;
+        cache->base = 0;
+        return;
     }
-    bool shown = enabled && app.chameleon.valid;
-    if (shown != app.chameleon_shown) {
-        app.chameleon_shown = shown;
+    const CoverCache *covers = &app.covers;
+    const NowPlayingScreen *np = &app.screens.now_playing;
+    bool current = top_screen() == &np->screen && np->has_text && np->text_track == player->track;
+    if (cache->base != base || cache->token != player->current_token ||
+        cache->generation != covers->full_generation || (current && !cache->current && !cache->valid)) {
+        if (current || cache->valid) {
+            const PaletteModuleEntry *entry = hal_system_load_module(SCREEN_MODULE_PALETTE);
+            if (entry != NULL && entry->magic == SCREEN_MODULE_MAGIC(SCREEN_MODULE_PALETTE)) {
+                entry->refresh(cache, player, covers, current, np->album_index, base);
+            } else {
+                cache->valid = false;
+            }
+            if (current) update_screen(app.now_ms);
+            else top_owned(app.now_ms);
+        }
+        cache->base = (uint8_t)base;
+        cache->token = player->current_token;
+        cache->generation = covers->full_generation;
         app.render_urgent = true;
+    }
+    cache->current = current;
+    if (cache->valid) {
+        app.theme.colors = cache->colors;
+        app.theme.horizon = false;
+        app.theme.header_rule = false;
+        app.theme.art_context = NULL;
+        app.theme.appearance = UINT8_MAX - 1;
+        notice_theme.colors = cache->colors;
+        notice_theme.horizon = false;
+        notice_theme.header_rule = false;
     }
 }
 

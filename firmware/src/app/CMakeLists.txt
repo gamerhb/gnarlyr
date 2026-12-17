@@ -105,6 +105,7 @@ add_library(echo_app STATIC
     modules/playing_module.c
     modules/stage_module.c
     modules/lyric_module.c
+    modules/palette_module.c
     modules/format_module.c
     artist_album.c
     player.c

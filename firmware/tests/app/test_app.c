@@ -8426,6 +8426,46 @@ static void chameleon_tracks_loaded_cover_and_falls_back_without_art(void)
     CHECK_EQUAL(APPEARANCE_NEON_NOIR, app_theme()->appearance);
 }
 
+static void palette_module_restores_lyric_screen_and_handles_refusal(void)
+{
+    for (int broken = 0; broken <= 1; ++broken) {
+        open_theme_with_a_saved_graphite_palette();
+        move_down(APPEARANCE_THEME_COUNT + 1);
+        tap(KEY_PLAY);
+        SettingsStore store;
+        settings_store_load(&store);
+        settings_set_now_playing_style(&store.settings, NOW_PLAYING_LYRIC_SCOPE);
+        CHECK(settings_store_save(&store));
+        static const char lyrics[] = "[00:00.00]First line\n[00:05.00]Second line\n";
+        fake_hal_add_file("/AC DC/Back In Black/1-01 - Hells Bells.lrc",
+                          (const uint8_t *)lyrics, sizeof lyrics - 1);
+        restart_app();
+        wait_ms(SPLASH_MS);
+        fake_hal_break_module(SCREEN_MODULE_PALETTE, broken != 0);
+        play_first_album_track();
+        wait_ms(SLIDE_DURATION_MS);
+        step();
+        CHECK_EQUAL(broken ? APPEARANCE_NEON_NOIR : UINT8_MAX - 1, app_theme()->appearance);
+        CHECK_EQUAL(SCREEN_MODULE_LYRIC, (int)fake_hal_loaded_module());
+        CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+        int loads = fake_hal_module_loads(), refusals = fake_hal_module_refusals();
+        int plays = fake_hal_audio_play_count(), releases = fake_hal_audio_release_count();
+        fake_hal_audio_set_position(6000);
+        text_spy_reset();
+        for (int i = 0; i < 10; ++i) wait_ms(50);
+        CHECK(text_shown("Second line"));
+        CHECK_EQUAL(loads, fake_hal_module_loads());
+        CHECK_EQUAL(refusals, fake_hal_module_refusals());
+        CHECK_EQUAL(plays, fake_hal_audio_play_count());
+        CHECK_EQUAL(releases, fake_hal_audio_release_count());
+        CHECK_EQUAL(RED_COVER, fake_hal_pixel(60, 80));
+        tap(KEY_PLAY);
+        CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+        tap(KEY_PLAY);
+        CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    }
+}
+
 static void now_playing_without_a_cover_shows_the_cassette(void)
 {
     start_app_with_library();
@@ -10868,6 +10908,7 @@ int main(void)
         TEST_CASE(a_clock_that_does_not_lock_stays_where_it_was),
         TEST_CASE(menu_does_nothing_while_nothing_plays),
         TEST_CASE(chameleon_tracks_loaded_cover_and_falls_back_without_art),
+        TEST_CASE(palette_module_restores_lyric_screen_and_handles_refusal),
         TEST_CASE(now_playing_shows_the_album_cover),
         TEST_CASE(now_playing_without_a_cover_shows_the_cassette),
         TEST_CASE(now_playing_keys_control_the_player),

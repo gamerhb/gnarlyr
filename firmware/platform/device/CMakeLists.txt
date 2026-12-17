@@ -758,7 +758,7 @@ foreach(module IN LISTS ECHO_SCREEN_MODULES)
         list(APPEND module_includes ${owner_directory} ${owner_directory}/include)
     endforeach()
     if(ECHO_MODULE_LINKER_SCRIPT STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/overlay/screen_module.ld"
-       AND NOT module STREQUAL "trial")
+       AND NOT module STREQUAL "trial" AND NOT module STREQUAL "palette")
         foreach(source IN LISTS ECHO_SCREEN_MODULE_UI_SOURCES)
             list(APPEND module_sources ${PROJECT_SOURCE_DIR}/${source})
         endforeach()

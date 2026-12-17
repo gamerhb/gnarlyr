@@ -3,22 +3,24 @@
 #include <stddef.h>
 
 #include "debug_runner.h"
+#include "chameleon_cache.h"
 #include "modules/modules.h"
 
 const void *app_linked_module(uint32_t module)
 {
-    static const void *const ENTRIES[SCREEN_MODULE_LYRIC + 1] = {
+    static const void *const ENTRIES[SCREEN_MODULE_PALETTE + 1] = {
         [SCREEN_MODULE_EQUALIZER] = &EQUALIZER_MODULE_ENTRY,
         [SCREEN_MODULE_VIEWS] = &VIEWS_MODULE_ENTRY,
         [SCREEN_MODULE_PLAYING] = &PLAYING_MODULE_ENTRY,
         [SCREEN_MODULE_STAGE] = &STAGE_MODULE_ENTRY,
         [SCREEN_MODULE_LYRIC] = &LYRIC_MODULE_ENTRY,
+        [SCREEN_MODULE_PALETTE] = &PALETTE_MODULE_ENTRY,
         [SCREEN_MODULE_FORMAT] = &FORMAT_MODULE_ENTRY,
         [SCREEN_MODULE_SETTINGS] = &SETTINGS_MODULE_ENTRY,
         [SCREEN_MODULE_LIBRARY] = &LIBRARY_MODULE_ENTRY,
         [SCREEN_MODULE_LISTENING] = &LISTENING_MODULE_ENTRY,
     };
-    return module <= SCREEN_MODULE_LYRIC ? ENTRIES[module] : NULL;
+    return module <= SCREEN_MODULE_PALETTE ? ENTRIES[module] : NULL;
 }
 
 const void *app_linked_debug_code(void)
