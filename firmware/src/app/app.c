@@ -801,7 +801,7 @@ static void shut_down(StringId text)
     }
     ScreenModule module = screen_modules_of(&app.screens, top_screen());
     bool shared = module == SCREEN_MODULE_NONE || module == SCREEN_MODULE_PLAYING ||
-                  module == SCREEN_MODULE_STAGE;
+                  module == SCREEN_MODULE_STAGE || module == SCREEN_MODULE_LYRIC;
     start_fade(&app.goodbye, GOODBYE_TIMINGS, text == STR_GOODBYE && shared);
     app.saying_goodbye = true;
 }

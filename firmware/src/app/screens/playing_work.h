@@ -62,7 +62,9 @@ typedef struct PlayingModuleWork {
     union {
         Color shuffle[PLAYING_SHUFFLE_SIZE * PLAYING_SHUFFLE_SIZE];
         PlayingStyleWork styles;
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
         LyricVisualWork lyric_visual;
+#endif
     } as;
 } PlayingModuleWork;
 

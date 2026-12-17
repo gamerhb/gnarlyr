@@ -1,4 +1,4 @@
-set(ECHO_SCREEN_MODULES views settings library listening dsp ogg process extension playing effects source dsd equalizer ape_wma trial stage format reserve)
+set(ECHO_SCREEN_MODULES views settings library listening dsp ogg process extension playing effects source dsd equalizer ape_wma trial stage format reserve lyric)
 set(ECHO_SCREEN_MODULE_SHARED_SOURCES
     src/codec/flac.c src/codec/flac_bits.c platform/device/logic/dac_eq.c
 )
@@ -109,8 +109,6 @@ set(ECHO_SCREEN_MODULE_SOURCES_extension
 )
 set(ECHO_SCREEN_MODULE_SOURCES_playing
     src/app/screens/now_playing_screen.c
-    src/app/screens/lyrics_panel.c
-    src/library/lyrics.c
     src/core/format_bitrate.c
     src/app/cassette_art.c
     src/app/modules/playing_module.c
@@ -118,7 +116,6 @@ set(ECHO_SCREEN_MODULE_SOURCES_playing
     src/app/screens/wire_boot.c
     src/gfx/wireframe.c
     src/app/screens/playing_work.c
-    src/core/audio_visual.c
     src/app/screens/cover_flow_screen.c
     src/app/board_cover_layout.c
     src/app/cover_cache_half.c
@@ -141,8 +138,6 @@ set(ECHO_SCREEN_MODULE_SOURCES_playing
 set(ECHO_SCREEN_MODULE_SOURCES_stage
     src/app/board_cover_layout.c
     src/app/screens/now_playing_screen.c
-    src/app/screens/lyrics_panel.c
-    src/library/lyrics.c
     src/core/format_bitrate.c
     src/app/cassette_art.c
     src/app/modules/stage_module.c
@@ -150,6 +145,27 @@ set(ECHO_SCREEN_MODULE_SOURCES_stage
     src/app/screens/meter_now_playing.c
     src/app/screens/sunset_scene.c
     src/app/screens/sunset_art.c
+    src/app/screens/neon_art.c
+    src/app/screens/wire_boot.c
+    src/gfx/wireframe.c
+    src/app/screens/playing_work.c
+    src/gfx/image_quad.c
+    src/core/audio_visual.c
+    src/library/sort_initial.c
+    src/library/sort_key.c
+    src/library/sort_fold_table.c
+    src/app/browse_sections.c
+    src/app/artist_album.c
+    src/app/song_actions.c
+)
+set(ECHO_SCREEN_MODULE_SOURCES_lyric
+    src/app/modules/lyric_module.c
+    src/app/board_cover_layout.c
+    src/app/screens/now_playing_screen.c
+    src/app/screens/lyrics_panel.c
+    src/library/lyrics.c
+    src/core/format_bitrate.c
+    src/app/cassette_art.c
     src/app/screens/neon_art.c
     src/app/screens/wire_boot.c
     src/gfx/wireframe.c
@@ -255,6 +271,7 @@ set(ECHO_SCREEN_MODULE_UI_SOURCES src/app/home_art.c src/app/home_art_backdrop.c
     src/app/language_module.c src/app/battery_follow.c src/core/battery_estimate.c)
 list(APPEND ECHO_SCREEN_MODULE_SOURCES_playing ${ECHO_SCREEN_MODULE_UI_SOURCES})
 list(APPEND ECHO_SCREEN_MODULE_SOURCES_stage ${ECHO_SCREEN_MODULE_UI_SOURCES})
+list(APPEND ECHO_SCREEN_MODULE_SOURCES_lyric ${ECHO_SCREEN_MODULE_UI_SOURCES})
 set(ECHO_SCREEN_MODULE_FAST_SOURCES src/gfx/image_quad.c platform/device/logic/equalizer.c)
 set(ECHO_SCREEN_MODULE_SOURCES_settings
     platform/device/board/storage_list.c

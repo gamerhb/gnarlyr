@@ -488,7 +488,11 @@ class SegmentRuleTest(unittest.TestCase):
         self.assertEqual(sorted(name for name, _ in catalogue),
                          sorted(lang_pack.ordered_names(segments)))
         self.assertEqual(lang_pack.RESIDENT, segments[0][0])
-        self.assertEqual(sorted(numbers.values()), sorted(module for module, _ in segments[1:]))
+        lyric = numbers["lyric"]
+        self.assertFalse(any(owners.get(source) == lyric for sources in named.values()
+                             for source in sources))
+        self.assertEqual(sorted(set(numbers.values()) - {lyric}),
+                         sorted(module for module, _ in segments[1:]))
         for module, names in segments[1:]:
             for name in names:
                 with self.subTest(name=name):

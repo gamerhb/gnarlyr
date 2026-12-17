@@ -7370,8 +7370,8 @@ static void check_now_playing_shows(const StyleSwitches *switches)
     CHECK(title_is("Now Playing"));
     CHECK(saved_settings(&settings));
     CHECK_EQUAL(style, settings_now_playing_style(&settings));
-    CHECK_EQUAL(settings_now_playing_uses_stage(style) ? SCREEN_MODULE_STAGE
-                                                       : SCREEN_MODULE_PLAYING,
+    CHECK_EQUAL(settings_now_playing_uses_lyrics(style) ? SCREEN_MODULE_LYRIC
+                : settings_now_playing_uses_stage(style) ? SCREEN_MODULE_STAGE : SCREEN_MODULE_PLAYING,
                 (int)fake_hal_loaded_module());
     CHECK(!text_shown("C60"));
     CHECK_EQUAL(style == NOW_PLAYING_VU, text_shown("R"));

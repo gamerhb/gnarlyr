@@ -430,6 +430,60 @@ static void a_damaged_stage_module_leaves_meter_styles_on_the_playing_module(voi
     CHECK(fake_hal_module_refusals() <= 1);
 }
 
+static void lyric_module_swaps_with_cover_flow_and_recovers_after_eviction(void)
+{
+    for (int style = NOW_PLAYING_LYRIC_SCOPE; style <= NOW_PLAYING_STUDIO; ++style) {
+        start_app_with_style((NowPlayingStyle)style);
+        open_cover_flow();
+        CHECK_EQUAL(SCREEN_MODULE_PLAYING, (int)fake_hal_loaded_module());
+        tap(KEY_PLAY);
+        CHECK_EQUAL(SCREEN_MODULE_LYRIC, (int)fake_hal_loaded_module());
+        tap(KEY_PLAY);
+        wait_ms(200);
+        CHECK(title_is("Now Playing"));
+        CHECK_EQUAL(SCREEN_MODULE_LYRIC, (int)fake_hal_loaded_module());
+        PlayerStatus status = app_player_status();
+        int plays = fake_hal_audio_play_count(), releases = fake_hal_audio_release_count();
+        fake_hal_evict_module();
+        step();
+        CHECK_EQUAL(SCREEN_MODULE_LYRIC, (int)fake_hal_loaded_module());
+        CHECK_EQUAL(status.track, app_player_status().track);
+        CHECK_EQUAL(plays, fake_hal_audio_play_count());
+        CHECK_EQUAL(releases, fake_hal_audio_release_count());
+        tap(KEY_BACK);
+        tap(KEY_BACK);
+        CHECK(title_is("Cover Flow"));
+        CHECK_EQUAL(SCREEN_MODULE_PLAYING, (int)fake_hal_loaded_module());
+        tap(KEY_MENU);
+        CHECK(title_is("Now Playing"));
+        CHECK_EQUAL(SCREEN_MODULE_LYRIC, (int)fake_hal_loaded_module());
+    }
+}
+
+static void damaged_lyric_module_falls_back_to_cover_without_losing_selection(void)
+{
+    start_app_with_style(NOW_PLAYING_STUDIO);
+    fake_hal_evict_module();
+    fake_hal_break_module(SCREEN_MODULE_LYRIC, true);
+    open_cover_flow();
+    tap(KEY_PLAY);
+    tap(KEY_PLAY);
+    wait_ms(200);
+    CHECK(title_is("Now Playing"));
+    CHECK_EQUAL(SCREEN_MODULE_PLAYING, (int)fake_hal_loaded_module());
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    SettingsStore saved;
+    settings_store_load(&saved);
+    CHECK_EQUAL(NOW_PLAYING_STUDIO, settings_now_playing_style(&saved.settings));
+    int refusals = fake_hal_module_refusals(), reads = fake_hal_visual_reads();
+    for (int i = 0; i < 10; ++i) wait_ms(50);
+    CHECK_EQUAL(refusals, fake_hal_module_refusals());
+    CHECK_EQUAL(reads, fake_hal_visual_reads());
+    CHECK(refusals <= 1);
+    tap(KEY_PLAY);
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+}
+
 static void play_from_cover_flow(void)
 {
     open_cover_flow();
@@ -1192,6 +1246,8 @@ int main(void)
         TEST_CASE(artists_load_playing_only_for_an_album_strip),
         TEST_CASE(cover_flow_under_a_meter_style_swaps_modules_and_comes_back_intact),
         TEST_CASE(a_damaged_stage_module_leaves_meter_styles_on_the_playing_module),
+        TEST_CASE(lyric_module_swaps_with_cover_flow_and_recovers_after_eviction),
+        TEST_CASE(damaged_lyric_module_falls_back_to_cover_without_losing_selection),
         TEST_CASE(quick_settings_swaps_the_now_playing_module_once_per_close),
         TEST_CASE(a_meter_style_chosen_in_quick_settings_without_an_intact_stage_shows_cover),
         TEST_CASE(quick_settings_cycles_from_the_style_settings_chose),

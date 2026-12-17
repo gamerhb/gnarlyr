@@ -19,6 +19,7 @@ PlayingStyleWork *playing_work_styles(void)
     return styles;
 }
 
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
 _Static_assert(sizeof(LyricVisualWork) <= 6144, "Bound combined lyric/visual scratch");
 
 LyricsPanel *playing_work_lyrics(void)
@@ -49,3 +50,6 @@ const LyricVisualWork *playing_work_current_visual(void)
 {
     return playing_module_work.owner == PLAYING_WORK_LYRICS ? &playing_module_work.as.lyric_visual : NULL;
 }
+#else
+_Static_assert(sizeof(PlayingModuleWork) <= 4612, "Preserve legacy playing scratch budget");
+#endif

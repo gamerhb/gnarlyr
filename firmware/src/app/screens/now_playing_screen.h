@@ -101,6 +101,7 @@ typedef struct NowPlayingScreen {
     PlayerStatus status;
     Screen *destination;
     bool flip_prompted;
+    bool lyric_layout;
     uint32_t repeat_feedback_ms;
     bool has_text;
     uint16_t text_track;
@@ -139,6 +140,7 @@ int now_playing_volume_width(uint8_t volume, int width);
 Screen *now_playing_screen_init(NowPlayingScreen *now_playing, NowPlayingConfig config);
 void now_playing_screen_setup(NowPlayingScreen *now_playing, NowPlayingConfig config);
 void now_playing_screen_attach(NowPlayingScreen *now_playing);
+void now_playing_screen_attach_lyrics(NowPlayingScreen *now_playing);
 void now_playing_fallback_attach(NowPlayingScreen *now_playing);
 int now_playing_title_lift(const Theme *theme);
 NowPlayingFrame now_playing_frame(const Theme *theme, bool stage);

@@ -27,9 +27,13 @@ static const ModuleSpan SPANS[SCREEN_MODULE_COUNT] = {
 ScreenModule screen_modules_playing(const AppScreens *screens)
 {
     const SettingsStore *store = screens->context.settings;
-    bool visual = store != NULL &&
-                  settings_now_playing_uses_stage(settings_now_playing_style(&store->settings));
-    return visual && !screens->stage_missing ? SCREEN_MODULE_STAGE : SCREEN_MODULE_PLAYING;
+    NowPlayingStyle style = store != NULL ? settings_now_playing_style(&store->settings)
+                                          : NOW_PLAYING_COVER;
+    if (settings_now_playing_uses_lyrics(style) && !screens->lyric_missing) {
+        return SCREEN_MODULE_LYRIC;
+    }
+    return settings_now_playing_uses_stage(style) && !screens->stage_missing
+               ? SCREEN_MODULE_STAGE : SCREEN_MODULE_PLAYING;
 }
 
 ScreenModule screen_modules_of(const AppScreens *screens, const Screen *screen)
@@ -129,9 +133,10 @@ const ScreenModuleEntry *screen_modules_use(AppScreens *screens, ScreenModule mo
         }
     }
     const ScreenModuleEntry *entry = hal_system_load_module((uint32_t)module);
-    if (module == SCREEN_MODULE_STAGE &&
+    if ((module == SCREEN_MODULE_STAGE || module == SCREEN_MODULE_LYRIC) &&
         (entry == NULL || entry->magic != SCREEN_MODULE_MAGIC(module))) {
-        screens->stage_missing = true;
+        if (module == SCREEN_MODULE_LYRIC) screens->lyric_missing = true;
+        else screens->stage_missing = true;
         module = SCREEN_MODULE_PLAYING;
         entry = hal_system_load_module((uint32_t)module);
     }

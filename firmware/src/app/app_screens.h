@@ -186,6 +186,7 @@ typedef struct AppScreens {
     AppScreensContext context;
     uint32_t bound_modules;
     bool stage_missing;
+    bool lyric_missing;
     MenuScreen home;
     MenuScreen music;
     MessageScreen no_library;

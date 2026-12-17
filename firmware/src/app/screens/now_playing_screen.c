@@ -353,17 +353,21 @@ static ScreenAction handle_app_key(void *context, KeyEvent event, uint32_t now_m
     return screen_action_push(actions);
 }
 
+static NowPlayingStyle style_of(const NowPlayingScreen *now_playing);
+
 static void enter(void *context, uint32_t now_ms)
 {
     NowPlayingScreen *now_playing = context;
     now_playing->has_text = false;
     now_playing->destination = NULL;
     now_playing->feedback = NOW_PLAYING_FEEDBACK_NONE;
-    if (settings_now_playing_uses_lyrics(settings_now_playing_style(now_playing->config.settings))) {
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
+    if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         LyricVisualWork *work = playing_work_lyric_visual();
         lyrics_panel_reset(&work->lyrics);
         work->active = false;
     }
+#endif
     refresh(now_playing, now_ms);
 }
 
@@ -400,8 +404,6 @@ static void load_track_cover(CoverCache *cache, uint16_t track)
                          (cache->full_state == COVER_LOADED ? DEBUG_COVER_FOUND : 0u));
 }
 
-static NowPlayingStyle style_of(const NowPlayingScreen *now_playing);
-
 static void update(void *context, uint32_t now_ms)
 {
     NowPlayingScreen *now_playing = context;
@@ -415,11 +417,13 @@ static void update(void *context, uint32_t now_ms)
         now_playing->flip_prompted = true;
         now_playing->destination = now_playing->config.flip;
     }
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
     if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         LyricsPanel *panel = playing_work_lyrics();
         lyrics_panel_follow(panel, now_playing->config.library,
                             player_token(now_playing->config.player), now_playing->status);
     }
+#endif
     if (now_playing->config.covers != NULL && now_playing->status.has_track) {
         if (now_playing->album_index == LIBRARY_NONE) {
             load_track_cover(now_playing->config.covers, now_playing->text_track);
@@ -440,9 +444,11 @@ static bool current_cover(const NowPlayingScreen *now_playing, Image *image)
 
 static NowPlayingStyle style_of(const NowPlayingScreen *now_playing)
 {
-    return now_playing->config.settings != NULL
-               ? settings_now_playing_style(now_playing->config.settings)
-               : NOW_PLAYING_COVER;
+    NowPlayingStyle style = now_playing->config.settings != NULL
+                                ? settings_now_playing_style(now_playing->config.settings)
+                                : NOW_PLAYING_COVER;
+    return settings_now_playing_uses_lyrics(style) && !now_playing->lyric_layout
+               ? NOW_PLAYING_COVER : style;
 }
 
 static bool edge_to_edge(const NowPlayingScreen *now_playing)
@@ -944,6 +950,7 @@ static NowPlayingFrame edge_to_edge_frame(const Theme *theme)
                              {column, high - 24, width, 22}};
 }
 
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
 static LyricVisualizerMode lyric_visual_mode(const NowPlayingScreen *np)
 {
     unsigned mode = np->config.settings->lyric_visualizer;
@@ -1157,6 +1164,8 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
     draw_badge(np, canvas, art);
 }
 
+#endif
+
 static void draw(void *context, Canvas *canvas)
 {
     const NowPlayingScreen *now_playing = context;
@@ -1187,6 +1196,7 @@ static void draw(void *context, Canvas *canvas)
                      i18n_text(STR_NOTHING_PLAYING));
         return;
     }
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
     if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         if (lift > 0) {
             draw_title(theme, canvas, lift);
@@ -1196,6 +1206,7 @@ static void draw(void *context, Canvas *canvas)
         draw_lyric_scope(now_playing, canvas, content);
         return;
     }
+#endif
     NowPlayingFrame frame = bleed ? edge_to_edge_frame(theme)
                                   : board_now_playing_frame(theme, styled(now_playing), lift);
     if (full && !bleed) {
@@ -1231,9 +1242,11 @@ static void attach(NowPlayingScreen *now_playing)
     now_playing->screen.handle_key = handle_key;
     now_playing->screen.update = update;
     now_playing->screen.draw = draw;
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
     if (settings_now_playing_uses_lyrics(style_of(now_playing))) {
         now_playing->config.cassette_animate = lyric_scope_animate;
     }
+#endif
     now_playing->screen.untitled_header = false;
     now_playing->screen.full_screen =
         edge_to_edge(now_playing) || (style_of(now_playing) == NOW_PLAYING_CASSETTE &&
@@ -1243,13 +1256,28 @@ static void attach(NowPlayingScreen *now_playing)
 
 void now_playing_screen_attach(NowPlayingScreen *now_playing)
 {
+    now_playing->lyric_layout = false;
     attach(now_playing);
     now_playing->screen.handle_key = handle_app_key;
 }
 
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
+void now_playing_screen_attach_lyrics(NowPlayingScreen *now_playing)
+{
+    now_playing->lyric_layout = true;
+    now_playing->config.cassette_draw = NULL;
+    now_playing->config.cassette_animate = NULL;
+    attach(now_playing);
+    now_playing->screen.handle_key = handle_app_key;
+}
+#endif
+
 Screen *now_playing_screen_init(NowPlayingScreen *now_playing, NowPlayingConfig config)
 {
     now_playing_screen_setup(now_playing, config);
+#if !defined(ECHO_DEVICE_MODULE) || defined(ECHO_LYRIC_MODULE)
+    now_playing->lyric_layout = true;
+#endif
     attach(now_playing);
     return &now_playing->screen;
 }
