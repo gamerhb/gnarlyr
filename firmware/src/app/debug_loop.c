@@ -36,7 +36,7 @@ _Static_assert(offsetof(DebugLoop, player_state) == 776, "the emulator follows t
 _Static_assert(DEBUG_BOOT_COUNT <= 8, "boot mark bitmask fits one byte");
 static DebugBootMarks boot_marks;
 
-void debug_loop_boot(DebugBootStep step)
+__attribute__((noinline)) void debug_loop_boot(DebugBootStep step)
 {
     uint8_t bit = (uint8_t)(1u << step);
     if ((boot_marks.recorded & bit) == 0) {
@@ -51,13 +51,13 @@ const DebugBootMarks *debug_loop_boot_times(void)
     return &boot_marks;
 }
 
-static void record(DebugEventKind kind, uint32_t value, const char *text)
+__attribute__((noinline)) static void record(DebugEventKind kind, uint32_t value, const char *text)
 {
     DebugEvent event = debug_event_make(hal_clock_milliseconds(), kind, value, text);
     debug_log_record(&loop.log, &event);
 }
 
-void debug_loop_event(DebugEventKind kind, uint32_t value)
+__attribute__((noinline)) void debug_loop_event(DebugEventKind kind, uint32_t value)
 {
     record(kind, value, NULL);
 }
@@ -70,7 +70,7 @@ void debug_loop_key(KeyEvent event)
     }
 }
 
-void debug_loop_ladder(HalKeyTransition transition, bool chord)
+__attribute__((noinline)) void debug_loop_ladder(HalKeyTransition transition, bool chord)
 {
     uint32_t value = (uint32_t)transition.key | (transition.pressed ? LADDER_PRESSED : 0u) |
                      (chord ? LADDER_CHORD : 0u);

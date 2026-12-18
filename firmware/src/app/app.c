@@ -236,7 +236,12 @@ static Theme notice_theme;
 static void render_when_due(uint32_t now_ms, uint32_t started_us);
 static bool fade_running(void);
 
-static Screen *top_screen(void)
+__attribute__((noinline)) static void show_toast(StringId id, uint32_t now_ms)
+{
+    toast_show(&app.toast, i18n_text(id), now_ms);
+}
+
+__attribute__((noinline)) static Screen *top_screen(void)
 {
     return screen_stack_top(&app.stack);
 }
@@ -313,7 +318,7 @@ static void pass_key(Key key, bool pressed, uint32_t time_ms, uint8_t chord)
     }
 }
 
-static bool chord_screen(void)
+__attribute__((noinline)) static bool chord_screen(void)
 {
     return !app.display_on || top_screen() == &app.screens.now_playing.screen ||
            top_screen()->keys == SCREEN_KEYS_TEST;
@@ -420,7 +425,7 @@ static void dispatch_transition(HalKeyTransition transition, Key key, bool scrip
         }
         break;
     case KEY_LOCK_REFUSED:
-        toast_show(&app.toast, i18n_text(STR_LOCKED_HINT), transition.time_ms);
+        show_toast(STR_LOCKED_HINT, transition.time_ms);
         break;
     case KEY_LOCK_SWALLOW:
         break;
@@ -508,7 +513,7 @@ static void use_wanted_clock(void)
     }
 }
 
-static void light_after_first_frame(void)
+__attribute__((noinline)) static void light_after_first_frame(void)
 {
     if (app.light_after_frame) {
         app.light_after_frame = false;
@@ -684,7 +689,7 @@ static void light_charge_screen(void)
 
 static void start_charging(void)
 {
-    if (player_status(&app.player).state == PLAYER_PLAYING) {
+    if (app.player.state == PLAYER_PLAYING) {
         player_toggle_pause(&app.player);
     }
     power_policy_cancel_sleep_timer(&app.power);
@@ -853,7 +858,7 @@ static void screen_changed(void)
 static bool opens_now_playing(KeyEvent event)
 {
     return event.key == KEY_MENU && event.gesture == KEY_GESTURE_PRESS &&
-           player_status(&app.player).has_track &&
+           app.player.has_track &&
            top_screen() != &app.screens.now_playing.screen &&
            top_screen()->keys == SCREEN_KEYS_SHARED;
 }
@@ -928,7 +933,7 @@ static bool slide_running(void)
     return app.slide.active && !slide_finished(&app.slide, app.now_ms);
 }
 
-static const SettingsModuleEntry *settings_module(void)
+__attribute__((noinline)) static const SettingsModuleEntry *settings_module(void)
 {
     return (const SettingsModuleEntry *)screen_modules_use(&app.screens, SCREEN_MODULE_SETTINGS);
 }
@@ -936,7 +941,7 @@ static const SettingsModuleEntry *settings_module(void)
 static void explain_missing_screen(uint32_t now_ms)
 {
     StringId text = hal_system_restart_pending() ? STR_RESTART_TO_FINISH : STR_SCREEN_MISSING;
-    toast_show(&app.toast, i18n_text(text), now_ms);
+    show_toast(text, now_ms);
 }
 
 static void go_home(uint32_t now_ms)
@@ -1026,6 +1031,20 @@ static bool apply_action(ScreenAction action, uint32_t now_ms)
     return false;
 }
 
+__attribute__((noinline)) static bool push_screen(Screen *screen, uint32_t now_ms)
+{
+    return apply_action(screen_action_push(screen), now_ms);
+}
+
+__attribute__((noinline)) static bool push_and_change(Screen *screen, uint32_t now_ms)
+{
+    if (push_screen(screen, now_ms)) {
+        screen_changed();
+        return true;
+    }
+    return false;
+}
+
 static void dispatch_to_screen(KeyEvent event, uint32_t now_ms)
 {
     if (!top_owned(now_ms)) {
@@ -1051,9 +1070,8 @@ static bool may_show_now_playing(void)
 
 static void show_now_playing(uint32_t now_ms)
 {
-    if (may_show_now_playing() &&
-        apply_action(screen_action_push(&app.screens.now_playing.screen), now_ms)) {
-        screen_changed();
+    if (may_show_now_playing()) {
+        push_and_change(&app.screens.now_playing.screen, now_ms);
     }
 }
 
@@ -1131,13 +1149,13 @@ static void mapped_navigation(ButtonAction action, uint32_t now_ms)
     wake_navigation();
     if (action == BUTTON_ACTION_HOME) {
         go_home(now_ms);
-    } else if (player_status(&app.player).has_track) {
+    } else if (app.player.has_track) {
         app_wake();
         Screen *screen = action == BUTTON_ACTION_UP_NEXT
                              ? &app.screens.modules.playing.up_next.screen
                              : &app.screens.now_playing.screen;
-        if (top_screen() != screen && apply_action(screen_action_push(screen), now_ms)) {
-            screen_changed();
+        if (top_screen() != screen) {
+            push_and_change(screen, now_ms);
         }
     }
 }
@@ -1229,7 +1247,7 @@ static void dispatch_key_events(uint32_t now_ms)
 static void announce_usb_power(bool usb_power, uint32_t now_ms)
 {
     if (usb_power && !app.usb_power && app.settings.settings.battery_care == PLUG_CARE_USB) {
-        toast_show(&app.toast, i18n_text(STR_PLUG_RUN_USB), now_ms);
+        show_toast(STR_PLUG_RUN_USB, now_ms);
     }
 }
 
@@ -1350,7 +1368,7 @@ static void update_screen(uint32_t now_ms)
     }
 }
 
-static const Theme *board_theme(void)
+__attribute__((noinline)) static const Theme *board_theme(void)
 {
     return hal_system_restart_pending() ? &notice_theme : &app.theme;
 }
@@ -1752,10 +1770,10 @@ static void animate_notice(void)
     animate(drawer, &app.notice, app.display_on, hal_clock_milliseconds());
 }
 
-static void show_working_notice(StringId title, const char *message, WireShape shape)
+__attribute__((noinline)) static void show_working_notice(StringId title, StringId message)
 {
-    wire_motion_run(&app.motion, &app.notice, shape, hal_clock_milliseconds());
-    app_show_notice(i18n_text(title), message);
+    wire_motion_run(&app.motion, &app.notice, WIRE_SHAPE_DISC, hal_clock_milliseconds());
+    app_show_notice(i18n_text(title), i18n_text(message));
 }
 
 CORE_COLD static void start_playback(bool cold_start)
@@ -1854,7 +1872,7 @@ static void open_start_screen(uint32_t start, uint32_t now_ms)
     Screen *path[START_PATH_CAPACITY];
     int count = app_screens_start_path(&app.screens, (StartScreen)start, path);
     for (int index = 0; index < count; index++) {
-        apply_action(screen_action_push(path[index]), now_ms);
+        push_screen(path[index], now_ms);
     }
 }
 
@@ -1907,14 +1925,14 @@ static void change_language(uint32_t now_ms)
     if (module == NULL) {
         explain_missing_screen(now_ms);
     } else {
-        apply_action(screen_action_push(module->language_row(&app.screens)), now_ms);
+        push_screen(module->language_row(&app.screens), now_ms);
     }
     use_screen_key_behaviors();
     if (!language_is(settings->language)) {
         StringBuilder code = string_builder_make(settings->language, sizeof settings->language);
         string_builder_append(&code, i18n_code());
         save_settings();
-        toast_show(&app.toast, i18n_text(STR_LANGUAGE_FAILED), now_ms);
+        show_toast(STR_LANGUAGE_FAILED, now_ms);
     }
 }
 
@@ -1938,7 +1956,7 @@ CORE_COLD static void report_card_files(CardFilesReport files, uint32_t now_ms)
         set_start_volume(PLAYER_OUTPUT_WIRED, app.settings.settings.volume);
     }
     if (files.card_full) {
-        toast_show(&app.toast, i18n_text(STR_STORAGE_FULL), now_ms);
+        show_toast(STR_STORAGE_FULL, now_ms);
         debug_loop_event(DEBUG_EVENT_STORAGE, DEBUG_STORAGE_FULL);
     }
     load_unread_stores();
@@ -2034,7 +2052,7 @@ CORE_SEAM CORE_COLD bool app_store_clock_offset(int16_t offset, bool from_storag
     }
     bool saved = settings_store_set_clock_offset(&app.settings, offset);
     if (!saved) {
-        toast_show(&app.toast, i18n_text(STR_SETTINGS_NOT_SAVED), hal_clock_milliseconds());
+        show_toast(STR_SETTINGS_NOT_SAVED, hal_clock_milliseconds());
     }
     return saved;
 }
@@ -2166,7 +2184,7 @@ static void continue_covers(uint32_t now_ms)
 CORE_COLD static void run_covers_manual(void)
 {
     app.covers_requested = false;
-    show_working_notice(STR_BUILDING_COVERS, i18n_text(STR_SCAN_STARTING), WIRE_SHAPE_DISC);
+    show_working_notice(STR_BUILDING_COVERS, STR_SCAN_STARTING);
     RescanOutcome outcome =
         run_covers_pass(app.covers_pending ? app.covers_album : 0, show_cover_progress);
     char message[TOAST_TEXT_CAPACITY];
@@ -2192,7 +2210,7 @@ CORE_COLD static void run_rescan(void)
         player_save(&app.player);
     }
     hal_audio_release();
-    show_working_notice(STR_SCANNING, i18n_text(STR_SCAN_STARTING), WIRE_SHAPE_DISC);
+    show_working_notice(STR_SCANNING, STR_SCAN_STARTING);
     RescanProgress progress = {show_rescan_progress, show_build_progress};
     log_scan(DEBUG_SCAN_START, 0);
     hal_system_set_clock_mhz(WORK_CLOCK_MHZ);
@@ -2244,7 +2262,7 @@ void app_bluetooth_off(void)
 void app_reload(StringId toast)
 {
     app.reload_pending = true;
-    toast_show(&app.toast, i18n_text(toast), hal_clock_milliseconds());
+    show_toast(toast, hal_clock_milliseconds());
     app.listening_loaded = false;
 }
 
@@ -2343,8 +2361,8 @@ static void open_usb_chooser(bool prompt)
     set_display(true);
     if (top_screen() == screen) {
         screen->enter(screen->context, now_ms);
-    } else if (apply_action(screen_action_push(screen), now_ms)) {
-        screen_changed();
+    } else {
+        push_and_change(screen, now_ms);
     }
 }
 
@@ -2510,13 +2528,12 @@ static void run_debug_script(uint32_t now_ms)
         &DEBUG_APP_HOOKS);
 }
 
-static void follow_destination(Screen **pending, uint32_t now_ms)
+__attribute__((noinline)) static void follow_destination(Screen **pending, uint32_t now_ms)
 {
     Screen *destination = *pending;
     if (destination != NULL) {
         *pending = NULL;
-        if (apply_action(screen_action_push(destination), now_ms)) {
-            screen_changed();
+        if (push_and_change(destination, now_ms)) {
             app.render_urgent = true;
         }
     }
@@ -2533,15 +2550,7 @@ static void service_discovery(uint32_t now_ms)
         return;
     }
     module->step(&app.screens, now_ms);
-    DiscoveryScreen *screen = &app.screens.modules.library.discovery;
-    if (screen->destination != NULL) {
-        Screen *destination = screen->destination;
-        screen->destination = NULL;
-        if (apply_action(screen_action_push(destination), now_ms)) {
-            screen_changed();
-            app.render_urgent = true;
-        }
-    }
+    follow_destination(&app.screens.modules.library.discovery.destination, now_ms);
 }
 
 static uint32_t view_stamp(uint32_t *position)
@@ -2637,7 +2646,7 @@ CORE_SEAM void app_step(void)
             bool changed = hal_system_restart_pending() ||
                            (app.rescan_manual && walk_music(MUSIC_WALK_MANUAL));
             if (!changed) {
-                show_working_notice(STR_MUSIC, i18n_text(STR_CHECKING_MUSIC), WIRE_SHAPE_DISC);
+                show_working_notice(STR_MUSIC, STR_CHECKING_MUSIC);
                 changed = walk_music(MUSIC_WALK_CHECK);
                 if (!changed) {
                     changed = !library_store_open(&app.library);
@@ -2653,10 +2662,8 @@ CORE_SEAM void app_step(void)
                 app.rescan_stops = 0;
             } else if (app.rescan_manual) {
                 log_scan(DEBUG_SCAN_UP_TO_DATE, 0);
-                toast_show(
-                    &app.toast,
-                    i18n_text(app.music_unchecked ? STR_SCREEN_MISSING : STR_LIBRARY_UP_TO_DATE),
-                    hal_clock_milliseconds());
+                show_toast(app.music_unchecked ? STR_SCREEN_MISSING : STR_LIBRARY_UP_TO_DATE,
+                           hal_clock_milliseconds());
             }
             app.rescan_manual = false;
             app.power.last_activity_ms = hal_clock_milliseconds();
@@ -2694,8 +2701,7 @@ CORE_SEAM void app_step(void)
         fast_list ? LIST_REPEAT_INTERVAL_MS : KEY_CONFIG.timing.repeat_interval_ms;
     key_tracker_update(&app.keys, now_ms);
     if (!app.power.standby_active && key_lock_update(&app.lock, now_ms)) {
-        toast_show(&app.toast,
-                   i18n_text(app.lock.locked ? STR_BUTTONS_LOCKED : STR_BUTTONS_UNLOCKED), now_ms);
+        show_toast(app.lock.locked ? STR_BUTTONS_LOCKED : STR_BUTTONS_UNLOCKED, now_ms);
         if (!app.display_on) {
             power_policy_wake(&app.power, now_ms);
             set_display(true);
@@ -2971,7 +2977,7 @@ void app_draw_start(void)
     }
 }
 
-void app_wake(void)
+__attribute__((noinline)) void app_wake(void)
 {
     uint32_t now_ms = hal_clock_milliseconds();
     power_policy_wake(&app.power, now_ms);
