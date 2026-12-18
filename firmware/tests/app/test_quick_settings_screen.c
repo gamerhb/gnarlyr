@@ -32,7 +32,8 @@ enum {
 static const StringId STYLE_VALUES[] = {STR_NOW_PLAYING_COVER,    STR_NOW_PLAYING_EDGE_TO_EDGE,
                                         STR_NOW_PLAYING_CASSETTE, STR_NOW_PLAYING_VU,
                                         STR_NOW_PLAYING_SPECTRUM, STR_NOW_PLAYING_LYRIC_SCOPE,
-                                        STR_NOW_PLAYING_HYBRID,   STR_NOW_PLAYING_STUDIO};
+                                        STR_NOW_PLAYING_HYBRID,   STR_NOW_PLAYING_STUDIO,
+                                        STR_NOW_PLAYING_IMMERSIVE};
 static int style_row_for(NowPlayingStyle style)
 {
     return style == NOW_PLAYING_COVER          ? 0
@@ -599,7 +600,8 @@ static void now_playing_style_is_chosen_from_its_submenu_and_persists(void)
     static const NowPlayingStyle order[] = {NOW_PLAYING_VU,           NOW_PLAYING_SPECTRUM,
                                             NOW_PLAYING_EDGE_TO_EDGE, NOW_PLAYING_CASSETTE,
                                             NOW_PLAYING_LYRIC_SCOPE,  NOW_PLAYING_HYBRID,
-                                            NOW_PLAYING_STUDIO,       NOW_PLAYING_COVER};
+                                            NOW_PLAYING_STUDIO,       NOW_PLAYING_IMMERSIVE,
+                                            NOW_PLAYING_COVER};
     for (int step = 0; step < NOW_PLAYING_STYLE_COUNT; step++) {
         int index = style_row_for(order[step]);
         pick(STYLE_ROW, index);

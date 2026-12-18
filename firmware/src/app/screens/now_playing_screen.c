@@ -14,6 +14,7 @@
 #include "core/string_builder.h"
 #include "fonts/fonts.h"
 #include "gfx/image.h"
+#include "gfx/wireframe.h"
 #include "hal/audio.h"
 #include "hal/power.h"
 #include "home_art.h"
@@ -453,7 +454,8 @@ static NowPlayingStyle style_of(const NowPlayingScreen *now_playing)
 
 static bool edge_to_edge(const NowPlayingScreen *now_playing)
 {
-    return style_of(now_playing) == NOW_PLAYING_EDGE_TO_EDGE;
+    NowPlayingStyle style = style_of(now_playing);
+    return style == NOW_PLAYING_EDGE_TO_EDGE || style == NOW_PLAYING_IMMERSIVE;
 }
 
 static bool styled(const NowPlayingScreen *now_playing)
@@ -959,7 +961,10 @@ LyricVisualizerMode now_playing_lyric_visual_mode(NowPlayingStyle preset, unsign
     if (preset == NOW_PLAYING_STUDIO) {
         return LYRIC_VISUAL_SEGMENTED_BOTH;
     }
-    return preset == NOW_PLAYING_HYBRID ? LYRIC_VISUAL_BARS : LYRIC_VISUAL_WAVE;
+    if (preset == NOW_PLAYING_HYBRID || preset == NOW_PLAYING_IMMERSIVE) {
+        return LYRIC_VISUAL_BARS;
+    }
+    return LYRIC_VISUAL_WAVE;
 }
 
 static LyricVisualizerMode lyric_visual_mode(const NowPlayingScreen *np)
@@ -1076,9 +1081,89 @@ static void draw_lyric_visual(const NowPlayingScreen *np, Canvas *canvas, Rect a
     }
 }
 
+static LyricLayout immersive_layout(const Theme *theme, LyricVisualizerMode mode)
+{
+    NowPlayingFrame frame = edge_to_edge_frame(theme);
+    Rect column = frame.column;
+    int title = font_line_height(theme->fonts.title);
+    int small = font_line_height(theme->fonts.small);
+    int bottom = theme->metrics.screen_height;
+    int y = column.y + title + small + 3;
+    LyricLayout f = {0};
+    f.art = frame.art;
+    f.title = (Rect){column.x, column.y, column.width, title};
+    f.artist = (Rect){column.x, column.y + title, column.width, small};
+    f.progress = (Rect){column.x, bottom - small - 12, column.width, 3};
+    f.times = (Rect){column.x, f.progress.y + 5, column.width, small};
+    Rect lyrics = {column.x, y, column.width, f.progress.y - y - 5};
+    if (mode == LYRIC_VISUAL_OFF) {
+        f.lyrics = lyrics;
+        return f;
+    }
+    f.visual = lyrics;
+    int inset_x = lyrics.width / 10;
+    int inset_y = lyrics.height / 6;
+    f.lyrics = (Rect){lyrics.x + inset_x, lyrics.y + inset_y, lyrics.width - 2 * inset_x,
+                      lyrics.height - 2 * inset_y};
+    return f;
+}
+
+static void draw_immersive_ring(const NowPlayingScreen *np, Canvas *canvas, Rect area)
+{
+    if (area.height < 20 || area.width < 20 || !touches(canvas, area)) {
+        return;
+    }
+    LyricVisualizerMode mode = lyric_visual_mode(np);
+    const LyricVisualWork *work = playing_work_current_visual();
+    bool active = work != NULL && work->active && work->mode == mode &&
+                  work->token == player_token(np->config.player) &&
+                  np->status.state == PLAYER_PLAYING;
+    bool segmented = mode == LYRIC_VISUAL_SEGMENTED || mode == LYRIC_VISUAL_SEGMENTED_BOTH;
+    Canvas clip = canvas_clipped(canvas, area);
+    Color accent = np->config.theme->colors.accent;
+    WireStroke stroke = {.color = accent, .alpha = active ? 185 : 90};
+    int rx = area.width / 2 - 8, ry = area.height / 2 - 8;
+    int cx = area.x + area.width / 2, cy = area.y + area.height / 2;
+    WirePoint first = {0}, previous = {0};
+    for (unsigned i = 0; i < 32; ++i) {
+        uint8_t angle = (uint8_t)(i * 8);
+        int cosine = wireframe_cos(angle), sine = wireframe_sin(angle);
+        int ax = cosine < 0 ? -cosine : cosine;
+        int ay = sine < 0 ? -sine : sine;
+        int scale = (WIREFRAME_ONE + (ax > ay ? ax : ay)) / 2;
+        int level = 0;
+        if (active && lyric_visual_bars(mode)) {
+            level = work->bands[i < 16 ? i : 31 - i];
+        }
+        if (active && lyric_visual_wave(mode)) {
+            int wave = work->wave[i * 2];
+            wave = (wave < 0 ? -wave : wave) / 128;
+            if (wave > level) {
+                level = wave;
+            }
+        }
+        int pulse = level * 6 / 256;
+        WirePoint point = {
+            cx * WIREFRAME_SUBPIXEL + (rx + pulse) * cosine * WIREFRAME_SUBPIXEL / scale,
+            cy * WIREFRAME_SUBPIXEL + (ry + pulse) * sine * WIREFRAME_SUBPIXEL / scale, 0};
+        if (i == 0) {
+            first = point;
+        } else if (!segmented || (i & 1u) != 0) {
+            wireframe_line(&clip, previous, point, stroke);
+        }
+        previous = point;
+    }
+    if (!segmented) {
+        wireframe_line(&clip, previous, first, stroke);
+    }
+}
+
 LyricLayout now_playing_lyric_layout(const Theme *theme, Rect content, NowPlayingStyle preset,
                                      LyricVisualizerMode mode)
 {
+    if (preset == NOW_PLAYING_IMMERSIVE) {
+        return immersive_layout(theme, mode);
+    }
     int pad = theme->metrics.padding;
     int width = content.width - 2 * pad;
     int bottom = content.y + content.height;
@@ -1216,7 +1301,10 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
         canvas_fill_rect(canvas, (Rect){art.x - 1, art.y - 1, art.width + 2, art.height + 2},
                          theme->colors.divider);
     }
-    if (touches(canvas, art)) {
+    bool immersive = preset == NOW_PLAYING_IMMERSIVE;
+    if (touches(canvas, art) && immersive) {
+        draw_cover(np, canvas, false, art);
+    } else if (touches(canvas, art)) {
         Image cover;
         if (current_cover(np, &cover)) {
             image_draw_cover_bicubic(canvas, cover, art);
@@ -1226,10 +1314,18 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
                       (IconInk){theme->colors.accent, theme->colors.accent});
         }
     }
-    label_draw(canvas, (TextStyle){theme->fonts.title, theme->colors.text, false},
-               (Label){f.title, np->title});
-    label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
-               (Label){f.artist, np->artist});
+    TextStyle title = {theme->fonts.title, theme->colors.text, false};
+    if (immersive) {
+        draw_scrolling(np, canvas, (Label){f.title, np->title}, title);
+    } else {
+        label_draw(canvas, title, (Label){f.title, np->title});
+    }
+    TextStyle artist = {theme->fonts.small, theme->colors.text_secondary, false};
+    if (immersive) {
+        draw_scrolling(np, canvas, (Label){f.artist, np->artist}, artist);
+    } else {
+        label_draw(canvas, artist, (Label){f.artist, np->artist});
+    }
     if (studio) {
         char format[STATUS_CAPACITY];
         now_playing_format_text(&np->status, format, sizeof format, NOW_PLAYING_FORMAT_STREAM);
@@ -1238,6 +1334,9 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
     }
     const LyricsPanel *panel = playing_work_current_lyrics();
     Rect lines = f.lyrics;
+    if (immersive) {
+        draw_immersive_ring(np, canvas, f.visual);
+    }
     if (panel != NULL && panel->ready && panel->index.count > 0) {
         if (touches(canvas, lines)) {
             draw_lyric_lines(np, canvas, lines, panel);
@@ -1245,11 +1344,16 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
         if (np->status.state == PLAYER_PLAYING) {
             marquee_watch_area(MARQUEE_BAND_TIME, lines);
         }
+    } else if (immersive) {
+        ColumnFlow flow = {np, canvas, lines};
+        flow_text(&flow, artist, np->album, 2);
+        draw_format(&flow);
     } else {
-        label_draw(canvas, (TextStyle){theme->fonts.small, theme->colors.text_secondary, false},
-                   (Label){lines, i18n_text(STR_NO_LYRICS)});
+        label_draw(canvas, artist, (Label){lines, i18n_text(STR_NO_LYRICS)});
     }
-    draw_lyric_visual(np, canvas, f.visual);
+    if (!immersive) {
+        draw_lyric_visual(np, canvas, f.visual);
+    }
     draw_progress(np, canvas, f.progress);
     draw_times(np, canvas, f.times);
     draw_badge(np, canvas, art);

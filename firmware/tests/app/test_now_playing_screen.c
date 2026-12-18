@@ -1093,6 +1093,47 @@ static void edge_to_edge_fills_the_cover_edge_in_landscape_and_portrait(void)
     }
 }
 
+static void immersive_layout_reuses_full_cover_and_keeps_lyrics_inside_ring(void)
+{
+    CHECK_EQUAL(LYRIC_VISUAL_BARS,
+                now_playing_lyric_visual_mode(NOW_PLAYING_IMMERSIVE, LYRIC_VISUAL_PRESET));
+    for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT_FLIPPED;
+         ++orientation) {
+        for (int size = TEXT_SIZE_SMALL; size <= TEXT_SIZE_LARGE; ++size) {
+            Theme theme = ECHO_THEME;
+            default_theme_set_orientation(&theme, (Orientation)orientation);
+            default_theme_set_text_size(&theme, (TextSize)size);
+            Rect screen = {0, 0, theme.metrics.screen_width, theme.metrics.screen_height};
+            for (int mode = LYRIC_VISUAL_OFF; mode < LYRIC_VISUAL_COUNT; ++mode) {
+                LyricLayout f = now_playing_lyric_layout(
+                    &theme, screen, NOW_PLAYING_IMMERSIVE, (LyricVisualizerMode)mode);
+                CHECK_EQUAL(0, f.art.x);
+                CHECK_EQUAL(0, f.art.y);
+                CHECK_EQUAL(COVER_LARGE_SIZE, f.art.width);
+                CHECK_EQUAL(COVER_LARGE_SIZE, f.art.height);
+                Rect regions[] = {f.art, f.title, f.artist, f.lyrics, f.progress, f.times};
+                for (unsigned j = 0; j < sizeof regions / sizeof regions[0]; ++j) {
+                    Rect r = regions[j];
+                    CHECK(r.width > 0 && r.height > 0);
+                    CHECK(r.x >= 0 && r.y >= 0);
+                    CHECK(r.x + r.width <= screen.width && r.y + r.height <= screen.height);
+                    for (unsigned k = 0; k < j; ++k) {
+                        CHECK(rect_is_empty(rect_intersection(r, regions[k])));
+                    }
+                }
+                CHECK(f.lyrics.height >= 3 * font_line_height(theme.fonts.small));
+                if (mode == LYRIC_VISUAL_OFF) {
+                    CHECK(rect_is_empty(f.visual));
+                } else {
+                    CHECK(f.lyrics.x > f.visual.x && f.lyrics.y > f.visual.y);
+                    CHECK(f.lyrics.x + f.lyrics.width < f.visual.x + f.visual.width);
+                    CHECK(f.lyrics.y + f.lyrics.height < f.visual.y + f.visual.height);
+                }
+            }
+        }
+    }
+}
+
 static uint8_t large_cover_file[COVERS_HEADER_SIZE + COVERS_ENTRY_SIZE +
                                 (COVER_LARGE_PIXELS + COVER_HALF_PIXELS) * 2];
 
@@ -1137,36 +1178,47 @@ static void cover_full_renders_native_222_detail_in_portrait_and_landscape(void)
     artwork_cache.full_album = 0;
     artwork_cache.full_record = record_at;
     artwork_cache.full_state = COVER_LOADED;
-    for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT;
-         orientation++) {
-        start_passive_view();
-        default_theme_set_orientation(&playback_theme, (Orientation)orientation);
-        settings_set_now_playing_style(&playback_settings, NOW_PLAYING_EDGE_TO_EDGE);
-        now_playing_screen_attach(&playback_view);
-        playback_view.config.covers = &artwork_cache;
-        playback_view.album_index = 0;
-        playback_view.has_text = true;
-        Canvas canvas =
-            canvas_make(playback_pixels, (Rect){0, 0, playback_theme.metrics.screen_width,
-                                                playback_theme.metrics.screen_height});
-        playback_view.screen.draw(&playback_view, &canvas);
-        CHECK_EQUAL(COLOR_RGB(255, 0, 0), canvas_pixel_at(&canvas, 100, 100));
-        CHECK_EQUAL(COLOR_RGB(0, 0, 255), canvas_pixel_at(&canvas, 101, 100));
-        CHECK_EQUAL(COLOR_RGB(0, 0, 255), canvas_pixel_at(&canvas, 100, 101));
-        CHECK_EQUAL(COLOR_RGB(255, 0, 0), canvas_pixel_at(&canvas, 101, 101));
-        CHECK_EQUAL(COLOR_RGB(255, 0, 0), canvas_pixel_at(&canvas, 221, 221));
-        memcpy(previous_pixels, playback_pixels, sizeof playback_pixels);
-        for (int strip_y = 0; strip_y < playback_theme.metrics.screen_height; strip_y += 23) {
-            int strip_h = strip_y + 23 <= playback_theme.metrics.screen_height
-                              ? 23
-                              : playback_theme.metrics.screen_height - strip_y;
-            Canvas strip = canvas_make(
-                playback_pixels, (Rect){0, strip_y, playback_theme.metrics.screen_width, strip_h});
-            playback_view.screen.draw(&playback_view, &strip);
-            for (int y = strip_y; y < strip_y + strip_h; y++) {
-                for (int x = 0; x < playback_theme.metrics.screen_width; x++) {
-                    CHECK_EQUAL(previous_pixels[y * playback_theme.metrics.screen_width + x],
-                                canvas_pixel_at(&strip, x, y));
+    const NowPlayingStyle styles[] = {NOW_PLAYING_EDGE_TO_EDGE, NOW_PLAYING_IMMERSIVE};
+    for (unsigned style = 0; style < sizeof styles / sizeof styles[0]; ++style) {
+        for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT_FLIPPED;
+             orientation++) {
+            start_passive_view();
+            default_theme_set_orientation(&playback_theme, (Orientation)orientation);
+            settings_set_now_playing_style(&playback_settings, styles[style]);
+            if (styles[style] == NOW_PLAYING_IMMERSIVE) {
+                now_playing_screen_attach_lyrics(&playback_view);
+            } else {
+                now_playing_screen_attach(&playback_view);
+            }
+            CHECK(playback_view.screen.full_screen);
+            playback_view.config.covers = &artwork_cache;
+            playback_view.album_index = 0;
+            playback_view.has_text = true;
+            Canvas canvas =
+                canvas_make(playback_pixels, (Rect){0, 0, playback_theme.metrics.screen_width,
+                                                    playback_theme.metrics.screen_height});
+            playback_view.screen.draw(&playback_view, &canvas);
+            CHECK_EQUAL(COLOR_RGB(255, 0, 0), canvas_pixel_at(&canvas, 100, 100));
+            CHECK_EQUAL(COLOR_RGB(0, 0, 255), canvas_pixel_at(&canvas, 101, 100));
+            CHECK_EQUAL(COLOR_RGB(0, 0, 255), canvas_pixel_at(&canvas, 100, 101));
+            CHECK_EQUAL(COLOR_RGB(255, 0, 0), canvas_pixel_at(&canvas, 101, 101));
+            CHECK_EQUAL(COLOR_RGB(255, 0, 0), canvas_pixel_at(&canvas, 221, 221));
+            if (styles[style] == NOW_PLAYING_IMMERSIVE) {
+                screen_snapshot_write(&canvas, "immersive", orientation);
+            }
+            memcpy(previous_pixels, playback_pixels, sizeof playback_pixels);
+            for (int strip_y = 0; strip_y < playback_theme.metrics.screen_height; strip_y += 23) {
+                int strip_h = strip_y + 23 <= playback_theme.metrics.screen_height
+                                  ? 23
+                                  : playback_theme.metrics.screen_height - strip_y;
+                Canvas strip = canvas_make(
+                    playback_pixels, (Rect){0, strip_y, playback_theme.metrics.screen_width, strip_h});
+                playback_view.screen.draw(&playback_view, &strip);
+                for (int y = strip_y; y < strip_y + strip_h; y++) {
+                    for (int x = 0; x < playback_theme.metrics.screen_width; x++) {
+                        CHECK_EQUAL(previous_pixels[y * playback_theme.metrics.screen_width + x],
+                                    canvas_pixel_at(&strip, x, y));
+                    }
                 }
             }
         }
@@ -1179,6 +1231,7 @@ int main(void)
     static const TestCase cases[] = {
         TEST_CASE(a_band_frame_leaves_exactly_the_pixels_of_a_full_frame),
         TEST_CASE(cover_full_renders_native_222_detail_in_portrait_and_landscape),
+        TEST_CASE(immersive_layout_reuses_full_cover_and_keeps_lyrics_inside_ring),
         TEST_CASE(a_paused_resume_shows_its_planned_start_in_every_layout),
         TEST_CASE(now_playing_keeps_the_status_band_on_its_header_palette),
         TEST_CASE(classic_status_icons_keep_their_header_background),

@@ -825,6 +825,7 @@ static const char *const STRINGS_ENGLISH[STRING_COUNT] = {
     [STR_NOW_PLAYING_LYRIC_SCOPE] = "LyricScope",
     [STR_NOW_PLAYING_HYBRID] = "Hybrid",
     [STR_NOW_PLAYING_STUDIO] = "Studio Monitor",
+    [STR_NOW_PLAYING_IMMERSIVE] = "Immersive",
     [STR_LYRIC_VISUALIZER] = "Visualizer",
     [STR_VISUAL_BARS] = "Bars",
     [STR_VISUAL_WAVE] = "Oscilloscope",

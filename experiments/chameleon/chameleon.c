@@ -42,10 +42,18 @@ bool cham_extract(const uint16_t *pixels,size_t width,size_t height,size_t strid
     uint16_t neutral=light?0xffff:0x0000,fg=light?0x0000:0xffff;
     uint16_t tint=neutralize(primary);
     if(chroma(tint)<=16 && chroma(accent)>32 && accent_count*8>=n) tint=accent;
-    uint16_t anchor=light?0xef7d:0x18c3;
-    uint16_t tone=mix(anchor,tint,160);
-    uint16_t bg=mix(neutral,tone,light?112:140);
-    uint16_t second=mix(neutral,tone,light?48:64);
+    uint16_t anchor=light?0xbdf7:0x4208;
+    uint16_t bg=mix(anchor,tint,128);
+    uint16_t second=mix(light?0xf7be:0x0821,tint,32);
+    while(cham_contrast(bg,fg)<650) bg=mix(bg,neutral,32);
+    while(cham_contrast(second,fg)<650) second=mix(second,neutral,32);
+    if(cham_contrast(bg,second)<145){
+        second=light?mix(0xffff,tint,16):mix(0x0000,tint,16);
+        if(cham_contrast(bg,second)<145) {
+            bg=light?mix(0xbdf7,tint,48):mix(0x4a49,tint,48);
+            while(cham_contrast(bg,fg)<650) bg=mix(bg,neutral,32);
+        }
+    }
     *out=(ChamPalette){bg,second,readable(accent,fg,bg,second),fg,readable(mix(fg,bg,75),fg,bg,second),light};
     return true;
 }

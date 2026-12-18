@@ -176,14 +176,15 @@ static void encode_cham_prefs(const Settings *settings, uint8_t *second)
     if (mode >= LYRIC_VISUAL_COUNT) {
         mode = LYRIC_VISUAL_PRESET;
     }
-    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid) {
+    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid && !settings->chameleon_immersive) {
         return;
     }
     second[CHAM_PREF_BYTE] = 0x43;
     second[CHAM_PREF_BYTE + 1] = 0x48;
     second[CHAM_PREF_BYTE + 2] = 1;
     second[CHAM_PREF_BYTE + 3] =
-        (uint8_t)(mode | (settings->chameleon_solid ? CHAM_PREF_SOLID : 0));
+        (uint8_t)(mode | (settings->chameleon_solid ? CHAM_PREF_SOLID : 0) |
+                  (settings->chameleon_immersive ? CHAM_PREF_IMMERSIVE : 0));
 }
 
 static void encode_second(const Settings *settings, uint8_t *second)
@@ -398,12 +399,19 @@ NowPlayingStyle settings_now_playing_style(const Settings *settings)
     unsigned value = ((settings->status_items & CASSETTE_BIT) >> 5) |
                      ((settings->style_flags & STYLE_HIGH_BIT) >> 6) |
                      ((settings->style_flags & PANEL_STYLE_BIT) >> 4);
-    return value < NOW_PLAYING_STYLE_COUNT ? (NowPlayingStyle)value : NOW_PLAYING_COVER;
+    if (settings->chameleon_immersive && value == NOW_PLAYING_HYBRID) {
+        return NOW_PLAYING_IMMERSIVE;
+    }
+    return (NowPlayingStyle)value;
 }
 
 void settings_set_now_playing_style(Settings *settings, NowPlayingStyle style)
 {
     unsigned value = (unsigned)style < NOW_PLAYING_STYLE_COUNT ? (unsigned)style : 0;
+    settings->chameleon_immersive = value == NOW_PLAYING_IMMERSIVE;
+    if (settings->chameleon_immersive) {
+        value = NOW_PLAYING_HYBRID;
+    }
     settings->status_items =
         (uint8_t)((settings->status_items & (uint8_t)~CASSETTE_BIT) | ((value & 1) << 5));
     settings->style_flags = (uint8_t)((((value >> 1) & 1) << 7) | (((value >> 2) & 1) << 6));

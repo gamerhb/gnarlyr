@@ -70,6 +70,7 @@ enum {
     SECOND_RESERVED_BYTE = 3,
     CHAM_PREF_BYTE = 12,
     CHAM_PREF_SOLID = 8,
+    CHAM_PREF_IMMERSIVE = 16,
     POWER_ON_BYTE = STATUS_ITEMS_BYTE,
     POWER_ON_BITS = 0x10,
     STATUS_ITEMS_BITS = 0xFF & ~(POWER_ON_BITS | SKIP_SILENCE_BIT | SPEECH_BOOST_BIT),
@@ -102,7 +103,7 @@ static const uint8_t SETTINGS_MAGIC[MAGIC_SIZE] = {'D', 'S', 'S', 'T'};
 static inline bool settings_has_cham_prefs(const uint8_t *second)
 {
     return second[CHAM_PREF_BYTE] == 0x43 && second[CHAM_PREF_BYTE + 1] == 0x48 &&
-           second[CHAM_PREF_BYTE + 2] == 1 && (second[CHAM_PREF_BYTE + 3] & 0xf0) == 0 &&
+           second[CHAM_PREF_BYTE + 2] == 1 && (second[CHAM_PREF_BYTE + 3] & 0xe0) == 0 &&
            (second[CHAM_PREF_BYTE + 3] & 7) < LYRIC_VISUAL_COUNT;
 }
 

@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 static void check(const ChamPalette *p){
+ assert(cham_contrast(p->background,p->secondary)>=145);
  for(unsigned y=0;y<480;y++){uint16_t b=cham_gradient(p,y,480);assert(cham_contrast(p->text,b)>=450);assert(cham_contrast(p->accent,b)>=450);assert(cham_contrast(p->muted,b)>=450);}
  assert(cham_gradient(p,0,480)==p->background);assert(cham_gradient(p,479,480)==p->secondary);
 }

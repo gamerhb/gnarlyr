@@ -1693,7 +1693,22 @@ static void animate(FrameDrawer drawer, const void *owner, bool visible, uint32_
     if (owner == &playing->screen &&
         (settings_now_playing_uses_stage(style) || settings_now_playing_uses_lyrics(style)) &&
         now_playing_owned() && playing->config.cassette_animate != NULL) {
-        app.render_wanted |= playing->config.cassette_animate(playing, &app.frame_diff, visible);
+        bool changed = playing->config.cassette_animate(playing, &app.frame_diff, visible);
+        if (changed && visible && style == NOW_PLAYING_IMMERSIVE && !app.render_wanted) {
+            Rect panel = whole_screen();
+            int side = HAL_DISPLAY_SHORT_SIDE;
+            if (theme_is_portrait(board_theme())) {
+                panel.y += side;
+                panel.height -= side;
+            } else {
+                panel.x += side;
+                panel.width -= side;
+            }
+            render_area(panel, drawer);
+            frame_diff_forget(&app.frame_diff);
+        } else {
+            app.render_wanted |= changed;
+        }
         return;
     }
     bool due = visible && app.motion.owner == owner && wire_motion_due(&app.motion, now_ms);

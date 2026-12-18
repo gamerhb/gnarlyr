@@ -17,7 +17,8 @@ typedef enum NowPlayingStyle {
     NOW_PLAYING_EDGE_TO_EDGE,
     NOW_PLAYING_LYRIC_SCOPE,
     NOW_PLAYING_HYBRID,
-    NOW_PLAYING_STUDIO
+    NOW_PLAYING_STUDIO,
+    NOW_PLAYING_IMMERSIVE
 } NowPlayingStyle;
 
 typedef enum GainLevel {
@@ -136,7 +137,7 @@ typedef enum TrackTransition {
 } TrackTransition;
 
 enum {
-    NOW_PLAYING_STYLE_COUNT = NOW_PLAYING_STUDIO + 1,
+    NOW_PLAYING_STYLE_COUNT = NOW_PLAYING_IMMERSIVE + 1,
     GAIN_LEVEL_COUNT = GAIN_MEDIUM + 1,
     DAC_FILTER_COUNT = DAC_FILTER_NON_OVERSAMPLING + 1,
     APPEARANCE_THEME_COUNT = APPEARANCE_CLASSIC + 1,
@@ -246,6 +247,7 @@ typedef struct Settings {
     bool hide_status_logo;
     uint8_t lyric_visualizer;
     bool chameleon_solid;
+    bool chameleon_immersive;
     bool standby_enabled;
     uint8_t standby_power_off_option;
     bool startup_animation;
@@ -300,7 +302,7 @@ void settings_set_now_playing_style(Settings *settings, NowPlayingStyle style);
 
 static inline bool settings_now_playing_uses_lyrics(NowPlayingStyle style)
 {
-    return style >= NOW_PLAYING_LYRIC_SCOPE && style <= NOW_PLAYING_STUDIO;
+    return style >= NOW_PLAYING_LYRIC_SCOPE && style <= NOW_PLAYING_IMMERSIVE;
 }
 
 static inline bool settings_now_playing_uses_stage(NowPlayingStyle style)
