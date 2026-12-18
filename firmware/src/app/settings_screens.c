@@ -51,6 +51,13 @@ static const StringId NOW_PLAYING_OPTIONS[] = {
 static const StringId LYRIC_VISUAL_OPTIONS[] = {
     STR_BUTTON_DEFAULT, STR_OFF,         STR_VISUAL_BARS,          STR_BATTERY_SEGMENTED,
     STR_VISUAL_WAVE,    STR_VISUAL_BOTH, STR_VISUAL_SEGMENTED_BOTH};
+static const StringId IMMERSIVE_SCENE_OPTIONS[] = {
+    STR_IMMERSIVE_MANDALA, STR_IMMERSIVE_ORBITAL, STR_IMMERSIVE_CONSTELLATION,
+    STR_NOW_PLAYING_SPECTRUM, STR_VISUAL_WAVE, STR_OFF};
+static const StringId IMMERSIVE_LYRICS_OPTIONS[] = {
+    STR_IMMERSIVE_FOCUS, STR_IMMERSIVE_FLOW, STR_IMMERSIVE_CHAMELEON, STR_IMMERSIVE_KINETIC};
+static const StringId IMMERSIVE_MOTION_OPTIONS[] = {
+    STR_IMMERSIVE_WARP, STR_IMMERSIVE_PULSE, STR_OFF};
 static const StringId CHAM_BG_OPTIONS[] = {STR_CHAMELEON_GRADIENT, STR_BATTERY_SOLID};
 static const StringId THEME_OPTIONS[APPEARANCE_THEME_COUNT] = {
     STR_THEME_GRAPHITE,  STR_THEME_NEON_NOIR, STR_THEME_SUNSET,
@@ -830,6 +837,45 @@ static void choose_lyric_visualizer(void *context, int index)
     settings_action_publish(context, &next);
 }
 
+static int current_immersive_scene(const void *context)
+{
+    return settings_of(context)->immersive_scene;
+}
+
+static void choose_immersive_scene(void *context, int index)
+{
+    Settings next;
+    settings_action_candidate(context, &next);
+    next.immersive_scene = (uint8_t)index;
+    settings_action_publish(context, &next);
+}
+
+static int current_immersive_lyrics(const void *context)
+{
+    return settings_of(context)->immersive_lyrics;
+}
+
+static void choose_immersive_lyrics(void *context, int index)
+{
+    Settings next;
+    settings_action_candidate(context, &next);
+    next.immersive_lyrics = (uint8_t)index;
+    settings_action_publish(context, &next);
+}
+
+static int current_immersive_motion(const void *context)
+{
+    return settings_of(context)->immersive_motion;
+}
+
+static void choose_immersive_motion(void *context, int index)
+{
+    Settings next;
+    settings_action_candidate(context, &next);
+    next.immersive_motion = (uint8_t)index;
+    settings_action_publish(context, &next);
+}
+
 static int current_cham_background(const void *context)
 {
     return settings_of(context)->chameleon_solid;
@@ -1029,6 +1075,12 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
                               choose_status_logo, NULL, NULL},
     [SETTINGS_VISUALIZER_CHOICE] = {STR_LYRIC_VISUALIZER, LYRIC_VISUAL_OPTIONS, LYRIC_VISUAL_COUNT,
                                     current_lyric_visualizer, choose_lyric_visualizer, NULL, NULL},
+    [SETTINGS_IMMERSIVE_SCENE_CHOICE] = {STR_IMMERSIVE_SCENE, IMMERSIVE_SCENE_OPTIONS,
+        IMMERSIVE_SCENE_COUNT, current_immersive_scene, choose_immersive_scene, NULL, NULL},
+    [SETTINGS_IMMERSIVE_LYRICS_CHOICE] = {STR_IMMERSIVE_LYRICS, IMMERSIVE_LYRICS_OPTIONS,
+        IMMERSIVE_LYRICS_COUNT, current_immersive_lyrics, choose_immersive_lyrics, NULL, NULL},
+    [SETTINGS_IMMERSIVE_MOTION_CHOICE] = {STR_IMMERSIVE_MOTION, IMMERSIVE_MOTION_OPTIONS,
+        IMMERSIVE_MOTION_COUNT, current_immersive_motion, choose_immersive_motion, NULL, NULL},
     [SETTINGS_CHAM_BG_CHOICE] = {STR_CHAMELEON_BACKGROUND, CHAM_BG_OPTIONS, 2,
                                  current_cham_background, choose_cham_background, NULL, NULL},
 };
@@ -1320,6 +1372,9 @@ static const uint8_t ROW_CHOICES[SETTINGS_ITEM_COUNT] = {
     ROW_SPECIAL,
     SETTINGS_VISUALIZER_CHOICE,
     SETTINGS_CHAM_BG_CHOICE,
+    SETTINGS_IMMERSIVE_SCENE_CHOICE,
+    SETTINGS_IMMERSIVE_LYRICS_CHOICE,
+    SETTINGS_IMMERSIVE_MOTION_CHOICE,
     SETTINGS_STANDBY_CHOICE + 2,
     3,
     SETTINGS_STANDBY_CHOICE,

@@ -176,12 +176,20 @@ static void encode_cham_prefs(const Settings *settings, uint8_t *second)
     if (mode >= LYRIC_VISUAL_COUNT) {
         mode = LYRIC_VISUAL_PRESET;
     }
-    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid && !settings->chameleon_immersive) {
+    unsigned scene = settings->immersive_scene < IMMERSIVE_SCENE_COUNT
+                         ? settings->immersive_scene : 0;
+    unsigned lyrics = settings->immersive_lyrics < IMMERSIVE_LYRICS_COUNT
+                          ? settings->immersive_lyrics : 0;
+    unsigned motion = settings->immersive_motion < IMMERSIVE_MOTION_COUNT
+                          ? settings->immersive_motion : 0;
+    unsigned options = scene | (lyrics << 3) | (motion << 5);
+    if (mode == LYRIC_VISUAL_PRESET && !settings->chameleon_solid &&
+        !settings->chameleon_immersive && options == 0) {
         return;
     }
     second[CHAM_PREF_BYTE] = 0x43;
     second[CHAM_PREF_BYTE + 1] = 0x48;
-    second[CHAM_PREF_BYTE + 2] = 1;
+    second[CHAM_PREF_BYTE + 2] = options ? (uint8_t)(0x80 | options) : 1;
     second[CHAM_PREF_BYTE + 3] =
         (uint8_t)(mode | (settings->chameleon_solid ? CHAM_PREF_SOLID : 0) |
                   (settings->chameleon_immersive ? CHAM_PREF_IMMERSIVE : 0));

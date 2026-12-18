@@ -3,6 +3,7 @@
 
 #include "check.h"
 #include "core/i18n.h"
+#include "core/utf8.h"
 #include "default_theme.h"
 #include "fake_hal.h"
 #include "fixture_library.h"
@@ -216,9 +217,23 @@ static void loaded_lyrics_and_read_errors_render_at_every_size_and_orientation(v
     }
 }
 
+static void devanagari_maps_clusters_without_modifying_other_scripts(void)
+{
+    char text[] = "कि क्ष त्र ज्ञ र्त ळा 한국어 日本語 English";
+    lyrics_shape_devanagari(text);
+    const char *cursor = text;
+    uint32_t expected[] = {0xe6c8, 0xf26a, 0xf35a, 0xf33c, 0xf60c, 0xedcc};
+    for (unsigned i = 0; i < sizeof expected / sizeof expected[0]; ++i) {
+        CHECK_EQUAL(expected[i], utf8_next(&cursor));
+        CHECK_EQUAL(' ', utf8_next(&cursor));
+    }
+    CHECK(strcmp(cursor, "한국어 日本語 English") == 0);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
+        TEST_CASE(devanagari_maps_clusters_without_modifying_other_scripts),
         TEST_CASE(playback_position_updates_the_visible_lyric_window),
         TEST_CASE(an_uppercase_sidecar_is_found_and_can_be_read_again),
         TEST_CASE(cue_lyrics_follow_file_time_rather_than_chapter_time),

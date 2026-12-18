@@ -198,6 +198,12 @@ static void read_second(const uint8_t *second, Settings *settings)
         settings->lyric_visualizer = second[CHAM_PREF_BYTE + 3] & 7;
         settings->chameleon_solid = (second[CHAM_PREF_BYTE + 3] & CHAM_PREF_SOLID) != 0;
         settings->chameleon_immersive = (second[CHAM_PREF_BYTE + 3] & CHAM_PREF_IMMERSIVE) != 0;
+        unsigned options = second[CHAM_PREF_BYTE + 2];
+        if (options & 0x80) {
+            settings->immersive_scene = options & 7;
+            settings->immersive_lyrics = (options >> 3) & 3;
+            settings->immersive_motion = (options >> 5) & 3;
+        }
     }
     settings->status_bar_compact = (second[PANEL_BYTE] & 1u) != 0;
     settings->hide_status_logo = (second[PANEL_BYTE] & PANEL_HIDE_LOGO) != 0;

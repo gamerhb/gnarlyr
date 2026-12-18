@@ -53,6 +53,11 @@ typedef struct LyricVisualWork {
     int16_t wave[AUDIO_VISUAL_WAVE_POINTS];
     uint32_t token;
     uint32_t updated_ms;
+    uint32_t motion_token;
+    uint32_t motion_start;
+    int motion_center;
+    uint8_t motion_phase;
+    uint8_t energy;
     uint8_t mode;
     bool active;
 } LyricVisualWork;

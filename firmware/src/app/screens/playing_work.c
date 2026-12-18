@@ -40,6 +40,10 @@ LyricVisualWork *playing_work_lyric_visual(void)
         playing_module_work.owner = PLAYING_WORK_LYRICS;
         lyrics_panel_reset(&work->lyrics);
         work->active = false;
+        work->motion_center = -2;
+        work->motion_token = 0;
+        work->motion_phase = 3;
+        work->energy = 0;
         for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
             work->bands[i] = 0;
         }

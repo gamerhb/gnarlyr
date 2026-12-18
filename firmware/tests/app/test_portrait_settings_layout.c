@@ -676,6 +676,9 @@ static void every_settings_row_is_in_exactly_one_group(void)
                                     STR_NOW_PLAYING_STYLE,
                                     STR_LYRIC_VISUALIZER,
                                     STR_CHAMELEON_BACKGROUND,
+                                    STR_IMMERSIVE_SCENE,
+                                    STR_IMMERSIVE_LYRICS,
+                                    STR_IMMERSIVE_MOTION,
                                     STR_BACKUPS,
                                     STR_SETTINGS_BUTTONS,
                                     STR_ABOUT};

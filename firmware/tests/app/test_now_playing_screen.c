@@ -6,6 +6,7 @@
 #include "core/i18n.h"
 #include "default_theme.h"
 #include "fake_hal.h"
+#include "fonts/fonts.h"
 #include "gfx/strip_renderer.h"
 #include "gfx/text.h"
 #include "hal/display.h"
@@ -1093,7 +1094,7 @@ static void edge_to_edge_fills_the_cover_edge_in_landscape_and_portrait(void)
     }
 }
 
-static void immersive_layout_reuses_full_cover_and_keeps_lyrics_inside_ring(void)
+static void immersive_layout_reuses_full_cover_and_layers_lyrics_over_scene(void)
 {
     CHECK_EQUAL(LYRIC_VISUAL_BARS,
                 now_playing_lyric_visual_mode(NOW_PLAYING_IMMERSIVE, LYRIC_VISUAL_PRESET));
@@ -1111,7 +1112,8 @@ static void immersive_layout_reuses_full_cover_and_keeps_lyrics_inside_ring(void
                 CHECK_EQUAL(0, f.art.y);
                 CHECK_EQUAL(COVER_LARGE_SIZE, f.art.width);
                 CHECK_EQUAL(COVER_LARGE_SIZE, f.art.height);
-                Rect regions[] = {f.art, f.title, f.artist, f.lyrics, f.progress, f.times};
+                Rect regions[] = {f.art, f.title, f.artist, f.album, f.format, f.lyrics,
+                                  f.progress, f.times};
                 for (unsigned j = 0; j < sizeof regions / sizeof regions[0]; ++j) {
                     Rect r = regions[j];
                     CHECK(r.width > 0 && r.height > 0);
@@ -1121,13 +1123,13 @@ static void immersive_layout_reuses_full_cover_and_keeps_lyrics_inside_ring(void
                         CHECK(rect_is_empty(rect_intersection(r, regions[k])));
                     }
                 }
-                CHECK(f.lyrics.height >= 3 * font_line_height(theme.fonts.small));
+                CHECK(f.lyrics.height >= 2 * font_line_height(&FONT_INTER_REGULAR_16));
                 if (mode == LYRIC_VISUAL_OFF) {
                     CHECK(rect_is_empty(f.visual));
                 } else {
-                    CHECK(f.lyrics.x > f.visual.x && f.lyrics.y > f.visual.y);
+                    CHECK(f.lyrics.x > f.visual.x && f.lyrics.y == f.visual.y);
                     CHECK(f.lyrics.x + f.lyrics.width < f.visual.x + f.visual.width);
-                    CHECK(f.lyrics.y + f.lyrics.height < f.visual.y + f.visual.height);
+                    CHECK_EQUAL(f.lyrics.y + f.lyrics.height, f.visual.y + f.visual.height);
                 }
             }
         }
@@ -1231,7 +1233,7 @@ int main(void)
     static const TestCase cases[] = {
         TEST_CASE(a_band_frame_leaves_exactly_the_pixels_of_a_full_frame),
         TEST_CASE(cover_full_renders_native_222_detail_in_portrait_and_landscape),
-        TEST_CASE(immersive_layout_reuses_full_cover_and_keeps_lyrics_inside_ring),
+        TEST_CASE(immersive_layout_reuses_full_cover_and_layers_lyrics_over_scene),
         TEST_CASE(a_paused_resume_shows_its_planned_start_in_every_layout),
         TEST_CASE(now_playing_keeps_the_status_band_on_its_header_palette),
         TEST_CASE(classic_status_icons_keep_their_header_background),

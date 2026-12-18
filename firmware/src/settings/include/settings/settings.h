@@ -204,6 +204,31 @@ typedef enum LyricVisualizerMode {
     LYRIC_VISUAL_COUNT
 } LyricVisualizerMode;
 
+typedef enum ImmersiveScene {
+    IMMERSIVE_MANDALA,
+    IMMERSIVE_ORBITAL,
+    IMMERSIVE_CONSTELLATION,
+    IMMERSIVE_SPECTRUM,
+    IMMERSIVE_SCOPE,
+    IMMERSIVE_SCENE_OFF,
+    IMMERSIVE_SCENE_COUNT
+} ImmersiveScene;
+
+typedef enum ImmersiveLyrics {
+    IMMERSIVE_FOCUS,
+    IMMERSIVE_FLOW,
+    IMMERSIVE_CHAMELEON,
+    IMMERSIVE_KINETIC,
+    IMMERSIVE_LYRICS_COUNT
+} ImmersiveLyrics;
+
+typedef enum ImmersiveMotion {
+    IMMERSIVE_WARP,
+    IMMERSIVE_PULSE,
+    IMMERSIVE_MOTION_OFF,
+    IMMERSIVE_MOTION_COUNT
+} ImmersiveMotion;
+
 typedef struct Settings {
     uint8_t brightness;
     uint8_t screen_timeout;
@@ -248,6 +273,9 @@ typedef struct Settings {
     uint8_t lyric_visualizer;
     bool chameleon_solid;
     bool chameleon_immersive;
+    uint8_t immersive_scene;
+    uint8_t immersive_lyrics;
+    uint8_t immersive_motion;
     bool standby_enabled;
     uint8_t standby_power_off_option;
     bool startup_animation;

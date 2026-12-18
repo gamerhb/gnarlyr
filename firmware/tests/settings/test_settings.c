@@ -1580,6 +1580,33 @@ static void immersive_style_persists_without_disturbing_other_preferences(void)
     }
 }
 
+static void immersive_options_round_trip_all_combinations(void)
+{
+    for (unsigned scene = 0; scene < IMMERSIVE_SCENE_COUNT; ++scene) {
+        for (unsigned lyrics = 0; lyrics < IMMERSIVE_LYRICS_COUNT; ++lyrics) {
+            for (unsigned motion = 0; motion < IMMERSIVE_MOTION_COUNT; ++motion) {
+                Settings s = settings_defaults();
+                s.immersive_scene = (uint8_t)scene;
+                s.immersive_lyrics = (uint8_t)lyrics;
+                s.immersive_motion = (uint8_t)motion;
+                s.chameleon_solid = true;
+                s.lyric_visualizer = LYRIC_VISUAL_BOTH;
+                settings_set_now_playing_style(&s, NOW_PLAYING_IMMERSIVE);
+                uint8_t bytes[SETTINGS_FILE_SIZE];
+                settings_encode(&s, bytes);
+                Settings decoded;
+                CHECK(settings_decode(bytes, sizeof bytes, &decoded));
+                CHECK_EQUAL(scene, decoded.immersive_scene);
+                CHECK_EQUAL(lyrics, decoded.immersive_lyrics);
+                CHECK_EQUAL(motion, decoded.immersive_motion);
+                CHECK_EQUAL(NOW_PLAYING_IMMERSIVE, settings_now_playing_style(&decoded));
+                CHECK_EQUAL(LYRIC_VISUAL_BOTH, decoded.lyric_visualizer);
+                CHECK(decoded.chameleon_solid);
+            }
+        }
+    }
+}
+
 static void battery_care_owns_only_e14_bits_three_and_four(void)
 {
     for (int filter = 0; filter < DAC_FILTER_COUNT; filter++) {
@@ -1798,6 +1825,7 @@ int main(void)
         TEST_CASE(edge_to_edge_now_playing_style_round_trips_and_keeps_older_bits_clear),
         TEST_CASE(lyric_presets_round_trip_all_three_style_bits),
         TEST_CASE(immersive_style_persists_without_disturbing_other_preferences),
+        TEST_CASE(immersive_options_round_trip_all_combinations),
         TEST_CASE(lyric_visual_preferences_round_trip_reset_and_preserve_unknown_bytes),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
