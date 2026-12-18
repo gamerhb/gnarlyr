@@ -40,10 +40,12 @@ assert len(BASES) * len(MATRAS) * len(SUFFIXES) + len(PAIRS) * len(MATRAS) * 2 <
 
 
 def header_text():
-    marks = ",\n    ".join(", ".join(f"0x{c:04x}" for c in MATRAS[i:i+8])
-                            for i in range(0, len(MATRAS), 8))
-    pairs = ",\n".join("    {" + ", ".join(f"0x{ord(c)-0x900:02x}" for c in (word[0], word[2])) + "}"
-                       for word in PAIRS)
+    marks_prefix = "static const uint16_t DEV_MATRAS[DEV_MATRA_COUNT] = {"
+    marks = (",\n" + " " * len(marks_prefix)).join(
+        ", ".join(f"0x{c:04x}" for c in MATRAS[i:i+5]) for i in range(0, len(MATRAS), 5))
+    entries = ["{" + ", ".join(f"0x{ord(c)-0x900:02x}" for c in (word[0], word[2])) + "}"
+               for word in PAIRS]
+    pairs = ",\n    ".join(", ".join(entries[i:i+6]) for i in range(0, len(entries), 6))
     return f"""#pragma once
 
 #include <stdint.h>
@@ -54,11 +56,9 @@ enum {{
     DEV_PAIR_COUNT = {len(PAIRS)}
 }};
 
-static const uint16_t DEV_MATRAS[DEV_MATRA_COUNT] = {{
-    {marks}}};
+{marks_prefix}{marks}}};
 static const uint8_t DEV_PAIRS[DEV_PAIR_COUNT][2] = {{
-{pairs}
-}};
+    {pairs}}};
 """
 
 

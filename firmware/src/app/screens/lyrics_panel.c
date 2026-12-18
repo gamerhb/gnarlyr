@@ -92,8 +92,7 @@ void lyrics_shape_devanagari(char *text)
             const char *next = peek;
             uint32_t second = utf8_next(&next);
             for (int i = 0; i < DEV_PAIR_COUNT; ++i) {
-                if (cp == 0x900u + DEV_PAIRS[i][0] &&
-                    second == 0x900u + DEV_PAIRS[i][1]) {
+                if (cp == 0x900u + DEV_PAIRS[i][0] && second == 0x900u + DEV_PAIRS[i][1]) {
                     pair = i;
                     cursor = next;
                     peek = cursor;
@@ -226,9 +225,8 @@ static void cache_lines(LyricsPanel *panel, int center, bool timed)
     for (int index = 0; index < 2 && panel->ready; ++index) {
         int line = center + (index == 0 ? -2 : 2);
         if (line >= 0 && line < panel->index.count) {
-            panel->ready = lyrics_text((ByteSource){read_lyrics, &file},
-                                       &panel->index.lines[line], panel->outer[index],
-                                       LYRICS_LINE_BYTES);
+            panel->ready = lyrics_text((ByteSource){read_lyrics, &file}, &panel->index.lines[line],
+                                       panel->outer[index], LYRICS_LINE_BYTES);
         }
     }
     hal_file_close(&file);

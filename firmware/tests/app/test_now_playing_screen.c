@@ -1106,14 +1106,14 @@ static void immersive_layout_reuses_full_cover_and_layers_lyrics_over_scene(void
             default_theme_set_text_size(&theme, (TextSize)size);
             Rect screen = {0, 0, theme.metrics.screen_width, theme.metrics.screen_height};
             for (int mode = LYRIC_VISUAL_OFF; mode < LYRIC_VISUAL_COUNT; ++mode) {
-                LyricLayout f = now_playing_lyric_layout(
-                    &theme, screen, NOW_PLAYING_IMMERSIVE, (LyricVisualizerMode)mode);
+                LyricLayout f = now_playing_lyric_layout(&theme, screen, NOW_PLAYING_IMMERSIVE,
+                                                         (LyricVisualizerMode)mode);
                 CHECK_EQUAL(0, f.art.x);
                 CHECK_EQUAL(0, f.art.y);
                 CHECK_EQUAL(COVER_LARGE_SIZE, f.art.width);
                 CHECK_EQUAL(COVER_LARGE_SIZE, f.art.height);
-                Rect regions[] = {f.art, f.title, f.artist, f.album, f.format, f.lyrics,
-                                  f.progress, f.times};
+                Rect regions[] = {f.art,    f.title,  f.artist,   f.album,
+                                  f.format, f.lyrics, f.progress, f.times};
                 for (unsigned j = 0; j < sizeof regions / sizeof regions[0]; ++j) {
                     Rect r = regions[j];
                     CHECK(r.width > 0 && r.height > 0);
@@ -1213,8 +1213,9 @@ static void cover_full_renders_native_222_detail_in_portrait_and_landscape(void)
                 int strip_h = strip_y + 23 <= playback_theme.metrics.screen_height
                                   ? 23
                                   : playback_theme.metrics.screen_height - strip_y;
-                Canvas strip = canvas_make(
-                    playback_pixels, (Rect){0, strip_y, playback_theme.metrics.screen_width, strip_h});
+                Canvas strip =
+                    canvas_make(playback_pixels,
+                                (Rect){0, strip_y, playback_theme.metrics.screen_width, strip_h});
                 playback_view.screen.draw(&playback_view, &strip);
                 for (int y = strip_y; y < strip_y + strip_h; y++) {
                     for (int x = 0; x < playback_theme.metrics.screen_width; x++) {

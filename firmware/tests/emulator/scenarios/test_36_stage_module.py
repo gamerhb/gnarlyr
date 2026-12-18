@@ -29,8 +29,11 @@ from echo_image_harness import (
 )
 from test_22_meter_styles import MovingFlac
 
-COVER, CASSETTE, VU, SPECTRUM, EDGE_TO_EDGE, LYRIC_SCOPE, HYBRID, STUDIO = range(8)
-QUICK_STYLE_ORDER = (COVER, EDGE_TO_EDGE, CASSETTE, VU, SPECTRUM, LYRIC_SCOPE, HYBRID, STUDIO)
+COVER, CASSETTE, VU, SPECTRUM, EDGE_TO_EDGE, LYRIC_SCOPE, HYBRID, STUDIO, IMMERSIVE = range(9)
+QUICK_STYLE_ORDER = (COVER, EDGE_TO_EDGE, CASSETTE, VU, SPECTRUM, LYRIC_SCOPE, HYBRID, STUDIO,
+                     IMMERSIVE)
+SETTINGS_CHAM_PREF_FIELD = 70
+SETTINGS_CHAM_IMMERSIVE = 1 << 4
 QUICK_SETTINGS_EQUALIZER_ROW = 5
 QUICK_SETTINGS_HEADPHONES_ROW = 6
 SETTINGS_EQUALIZER_FIELD = 18
@@ -65,6 +68,10 @@ class EchoImageTest(EchoImageHarness):
         from echo_emulator.fat_volume import Fat32Volume
         settings = bytearray(self.saved_settings(4, 15, shuffle=0))
         settings[7] = 6
+        if style == IMMERSIVE:
+            style = HYBRID
+            settings[SETTINGS_CHAM_PREF_FIELD:SETTINGS_CHAM_PREF_FIELD + 4] = (
+                b"CH\x01" + bytes((SETTINGS_CHAM_IMMERSIVE,)))
         settings[51] = (style & 1) << 5
         settings[52] = ((style >> 1) & 1) << 7
         settings[58] |= ((style >> 2) & 1) << 6
@@ -228,7 +235,12 @@ class EchoImageTest(EchoImageHarness):
 
     def saved_style(self, rig):
         settings = rig.session.fat().read(SETTINGS_PATH)
-        return (settings[51] >> 5 & 1) | (settings[52] >> 7) << 1 | (settings[58] >> 6 & 1) << 2
+        style = ((settings[51] >> 5 & 1) | (settings[52] >> 7) << 1 |
+                 (settings[58] >> 6 & 1) << 2)
+        cham = settings[SETTINGS_CHAM_PREF_FIELD:SETTINGS_CHAM_PREF_FIELD + 4]
+        if style == HYBRID and cham[:2] == b"CH" and cham[3] & SETTINGS_CHAM_IMMERSIVE:
+            return IMMERSIVE
+        return style
 
     def switch_in_quick_settings(self, rig, watch, style, first):
         rig.press("menu")
@@ -317,13 +329,14 @@ class EchoImageTest(EchoImageHarness):
             (LYRIC_SCOPE, lyric_overlay),
             (HYBRID, lyric_overlay),
             (STUDIO, lyric_overlay),
+            (IMMERSIVE, lyric_overlay),
             (COVER, playing_overlay),
         )):
             latencies.append(self.switch_in_quick_settings(rig, watch, style, step == 0))
             self.assertTrue(overlay.loaded(machine))
         loads = watch.loads()[first:]
         self.assertEqual([(call["module"], call["loaded"]) for call in loads],
-                         [(equalizer, True), (lyric, True)] * 3 +
+                         [(equalizer, True), (lyric, True)] * 4 +
                          [(equalizer, True), (playing, True)])
         self.assertLess(max(call["us"] for call in loads), MODULE_LOAD_LIMIT_MS * 1000)
         self.assertLessEqual(max(latencies), MODULE_LOAD_LIMIT_MS)

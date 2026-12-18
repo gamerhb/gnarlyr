@@ -41,11 +41,10 @@ static const StringId SHUFFLE_VALUES[] = {STR_OFF, STR_SHUFFLE_SONGS, STR_SHUFFL
 static const StringId REPEAT_VALUES[] = {STR_OFF, STR_REPEAT_MODE_ONE, STR_REPEAT_MODE_ALL};
 static const char *const BRIGHTNESS_OPTIONS[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
 static const StringId AB_VALUES[] = {STR_OFF, STR_AB_ROW_A, STR_AB_ROW_LOOP};
-static const StringId STYLE_VALUES[] = {STR_NOW_PLAYING_COVER,    STR_NOW_PLAYING_EDGE_TO_EDGE,
-                                        STR_NOW_PLAYING_CASSETTE, STR_NOW_PLAYING_VU,
-                                        STR_NOW_PLAYING_SPECTRUM, STR_NOW_PLAYING_LYRIC_SCOPE,
-                                        STR_NOW_PLAYING_HYBRID,   STR_NOW_PLAYING_STUDIO,
-                                        STR_NOW_PLAYING_IMMERSIVE};
+static const StringId STYLE_VALUES[] = {
+    STR_NOW_PLAYING_COVER,  STR_NOW_PLAYING_EDGE_TO_EDGE, STR_NOW_PLAYING_CASSETTE,
+    STR_NOW_PLAYING_VU,     STR_NOW_PLAYING_SPECTRUM,     STR_NOW_PLAYING_LYRIC_SCOPE,
+    STR_NOW_PLAYING_HYBRID, STR_NOW_PLAYING_STUDIO,       STR_NOW_PLAYING_IMMERSIVE};
 
 static EqualizerBrowser *browser_of(const void *settings)
 {

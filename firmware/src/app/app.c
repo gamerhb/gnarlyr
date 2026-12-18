@@ -857,8 +857,7 @@ static void screen_changed(void)
 
 static bool opens_now_playing(KeyEvent event)
 {
-    return event.key == KEY_MENU && event.gesture == KEY_GESTURE_PRESS &&
-           app.player.has_track &&
+    return event.key == KEY_MENU && event.gesture == KEY_GESTURE_PRESS && app.player.has_track &&
            top_screen() != &app.screens.now_playing.screen &&
            top_screen()->keys == SCREEN_KEYS_SHARED;
 }
