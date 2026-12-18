@@ -1417,7 +1417,13 @@ static bool draw_kinetic_lyric(Canvas *canvas, const Theme *theme, Rect area, co
                                Color ink, const char *text)
 {
     char phrase[LYRICS_LINE_BYTES];
-    size_t bytes = strlen(text);
+    size_t bytes = 0;
+    while (bytes < sizeof phrase && text[bytes] != '\0') {
+        ++bytes;
+    }
+    if (bytes == sizeof phrase) {
+        return false;
+    }
     size_t split = 0;
     for (size_t i = 1; i < bytes; ++i) {
         if (text[i] == ' ' && (split == 0 ||
