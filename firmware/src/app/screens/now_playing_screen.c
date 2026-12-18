@@ -1206,7 +1206,7 @@ static void draw_immersive_scene(const NowPlayingScreen *np, Canvas *canvas, Rec
             int radius = 48 + (int)i * 23;
             scene_ellipse(&clip, area, radius, 0, false, faint);
             for (unsigned j = 0; j < 8; ++j) {
-                int level = active ? work->bands[(i * 5 + j) % AUDIO_VISUAL_BANDS] : 0;
+                unsigned level = active ? work->bands[(i * 5 + j) % AUDIO_VISUAL_BANDS] : 0u;
                 unsigned angle = j * 32 + phase * (i + 1);
                 WirePoint from = ellipse_point(area, angle, radius);
                 WirePoint to = ellipse_point(area, angle + 3 + level / 32, radius);
