@@ -1111,8 +1111,11 @@ LyricLayout now_playing_lyric_layout(const Theme *theme, Rect content, NowPlayin
         side = 1;
     }
     LyricLayout f = {0};
-    f.art = (Rect){content.x + (portrait ? (content.width - side) / 2 : hybrid ? 0 : pad),
-                   top, side, side};
+    int left = hybrid ? 0 : pad;
+    if (portrait) {
+        left = (content.width - side) / 2;
+    }
+    f.art = (Rect){content.x + left, top, side, side};
     int x = portrait ? content.x + pad : f.art.x + side + pad;
     int y = portrait ? f.art.y + side + pad / 2 : top;
     int w = content.x + content.width - x - pad;
@@ -1130,8 +1133,12 @@ LyricLayout now_playing_lyric_layout(const Theme *theme, Rect content, NowPlayin
     }
     int lyrics_end = bottom - transport - pad / 2;
     int available = lyrics_end - y - lyric_rows * small - 4;
-    int visual_height = portrait ? (studio ? 66 : hybrid ? 28 : 68)
-                                 : (studio ? 38 : hybrid ? 24 : 32);
+    int visual_height = portrait ? 68 : 32;
+    if (studio) {
+        visual_height = portrait ? 66 : 38;
+    } else if (hybrid) {
+        visual_height = portrait ? 28 : 24;
+    }
     if (mode == LYRIC_VISUAL_OFF) {
         visual_height = 0;
     }
@@ -1185,8 +1192,8 @@ static void draw_lyric_lines(const NowPlayingScreen *np, Canvas *canvas, Rect ar
         y += line;
     }
     Rect current = {area.x + inset, y, width, focus_height};
-    TextStyle focus = {focus_font,
-                       panel->timed ? theme->colors.text : theme->colors.text_secondary, false};
+    Color focus_color = panel->timed ? theme->colors.text : theme->colors.text_secondary;
+    TextStyle focus = {focus_font, focus_color, false};
     if (panel->timed) {
         canvas_fill_rect(canvas, (Rect){area.x, y + 2, 2, current.height - 4},
                          theme->colors.accent);
@@ -1279,8 +1286,8 @@ static void draw_chameleon_gradient(Canvas *canvas, Rect area, Color from, Color
         unsigned threshold = (y - area.y) & 1 ? 3 : 0;
         Color first = gradient_pixel(from, to, phase, threshold);
         Color second = gradient_pixel(from, to, phase, threshold ^ 2);
-        Color *row = canvas->pixels + (y - canvas->bounds.y) * canvas->bounds.width +
-                     visible.x - canvas->bounds.x;
+        int row_offset = (y - canvas->bounds.y) * canvas->bounds.width;
+        Color *row = canvas->pixels + row_offset + (visible.x - canvas->bounds.x);
         if ((visible.x - area.x) & 1) {
             Color swap = first;
             first = second;
