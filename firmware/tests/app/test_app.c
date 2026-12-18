@@ -7641,7 +7641,7 @@ static void lyric_presets_have_distinct_visual_defaults(void)
     CHECK_EQUAL(LYRIC_VISUAL_SEGMENTED_BOTH,
                 now_playing_lyric_visual_mode(NOW_PLAYING_STUDIO, LYRIC_VISUAL_PRESET));
     for (int preset = NOW_PLAYING_LYRIC_SCOPE; preset <= NOW_PLAYING_STUDIO; ++preset) {
-        for (int mode = LYRIC_VISUAL_OFF; mode < LYRIC_VISUAL_COUNT; ++mode) {
+        for (unsigned mode = LYRIC_VISUAL_OFF; mode < LYRIC_VISUAL_COUNT; ++mode) {
             CHECK_EQUAL(mode, now_playing_lyric_visual_mode((NowPlayingStyle)preset, mode));
         }
     }
