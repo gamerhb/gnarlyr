@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/bytes.h"
 #include "core/hash.h"
 
 enum {
@@ -68,9 +69,20 @@ static uint32_t write_segment(uint8_t *block, uint32_t segment, TestPackLanguage
         if (language.translate != NULL && id != STR_LANGUAGE_NAME) {
             language.translate(english, text, sizeof text);
         }
-        store_u16(block + 2 * index, used);
-        memcpy(block + 2 * strings + used, text, strlen(text) + 1);
-        used += (uint32_t)strlen(text) + 1;
+        uint8_t *body = block + 2 * strings;
+        uint32_t offset = used;
+        for (uint32_t earlier = 0; earlier < index; earlier++) {
+            uint32_t previous = bytes_le16(block + 2 * earlier);
+            if (strcmp((const char *)body + previous, text) == 0) {
+                offset = previous;
+                break;
+            }
+        }
+        store_u16(block + 2 * index, offset);
+        if (offset == used) {
+            memcpy(body + used, text, strlen(text) + 1);
+            used += (uint32_t)strlen(text) + 1;
+        }
     }
     return 2 * strings + used;
 }
