@@ -189,6 +189,25 @@ class LanguageBrowserTests(unittest.TestCase):
         self.assertEqual(result["result"],
                          self.validate(pack))
 
+    def test_builder_interns_identical_strings_only(self):
+        block = lang_pack.text_block(["same", "different", "same", "Same"])
+        self.assertEqual(struct.unpack_from("<4H", block), (0, 5, 0, 15))
+        self.assertEqual(block[8:], b"same\0different\0Same\0")
+
+    def test_all_shipped_packs_fit_and_match_both_builders(self):
+        for path in sorted(lang_pack.LANGUAGES.glob("*.txt")):
+            code = path.stem
+            with self.subTest(code=code):
+                translations = lang_pack.read_translations(path, self.catalogue) if code != "en" else {}
+                texts = lang_pack.pack_texts(code, self.catalogue, translations)
+                expected = lang_pack.language_pack(code, layout=lang_pack.LAYOUT_HEADER)
+                response = self.browser("build", code=code, name=texts["STR_LANGUAGE_NAME"],
+                                        text=path.read_text(encoding="utf-8"))
+                self.assertTrue(response["ok"], response)
+                self.assertEqual(base64.b64decode(response["result"]["pack"]), expected)
+                self.assertEqual(self.validate(expected)["texts"], texts)
+                self.assertLessEqual(lang_pack.pack_info(expected)["memory"], lang_pack.PACK_LIMIT)
+
     def test_shared_string_offsets_remain_compatible(self):
         pack = bytearray(self.pack())
         names = self.segments[0][1]

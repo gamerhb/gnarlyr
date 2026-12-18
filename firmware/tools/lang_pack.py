@@ -338,12 +338,15 @@ def pack_texts(code, catalogue, translations):
 
 
 def text_block(texts):
-    """A 16-bit offset per string, then the zero-terminated strings."""
+    """A 16-bit offset per string, then the unique zero-terminated strings."""
     body = bytearray()
     offsets = []
+    shared = {}
     for text in texts:
-        offsets.append(len(body))
-        body += text.encode("utf-8") + b"\0"
+        if text not in shared:
+            shared[text] = len(body)
+            body += text.encode("utf-8") + b"\0"
+        offsets.append(shared[text])
     if len(body) > 0x10000:
         raise PackError("the strings are too long for 16-bit offsets")
     return b"".join(struct.pack("<H", offset) for offset in offsets) + bytes(body)
