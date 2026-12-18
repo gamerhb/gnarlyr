@@ -12,6 +12,7 @@
 #include "hal/display.h"
 #include "screen_snapshot.h"
 #include "screens/now_playing_screen.h"
+#include "screens/playing_work.h"
 #include "ui/marquee.h"
 
 enum {
@@ -1136,6 +1137,87 @@ static void immersive_layout_reuses_full_cover_and_layers_lyrics_over_scene(void
     }
 }
 
+static void immersive_scenes_keep_lyrics_readable_and_can_hide_them(void)
+{
+    for (int orientation = 0; orientation < 2; ++orientation) {
+        for (int palette = 0; palette < 4; ++palette) {
+            start_passive_view();
+            default_theme_set_orientation(&playback_theme, (Orientation)orientation);
+            playback_theme.appearance = UINT8_MAX - 1;
+            playback_theme.colors.background = palette & 1 ? 0xefff : 0x0842;
+            playback_theme.colors.backdrop_top = playback_theme.colors.background;
+            playback_theme.colors.backdrop_bottom = palette & 1 ? 0xc6df : 0x3927;
+            playback_theme.colors.text = palette & 1 ? 0x0000 : 0xffff;
+            playback_theme.colors.text_secondary = palette & 1 ? 0x4208 : 0xbdf7;
+            playback_theme.colors.accent = palette & 1 ? 0x001f : 0xff80;
+            playback_settings.chameleon_solid = palette >= 2;
+            playback_settings.immersive_motion = IMMERSIVE_MOTION_OFF;
+            playback_settings.immersive_lyrics = IMMERSIVE_FOCUS;
+            settings_set_now_playing_style(&playback_settings, NOW_PLAYING_IMMERSIVE);
+            now_playing_screen_attach_lyrics(&playback_view);
+            unknown_length_player = (Player){0};
+            playback_view.config.player = &unknown_length_player;
+            LyricVisualWork *work = playing_work_lyric_visual();
+            work->active = true;
+            work->token = player_token(&unknown_length_player);
+            work->updated_ms = 360;
+            work->lyrics.ready = true;
+            work->lyrics.timed = true;
+            work->lyrics.index.count = 1;
+            strcpy(work->lyrics.lines[0], "Earlier");
+            strcpy(work->lyrics.lines[1], "Read the words");
+            strcpy(work->lyrics.lines[2], "Later");
+            for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
+                work->bands[i] = 220;
+            }
+            for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+                work->wave[i] = (int16_t)(((int)(i % 9) - 4) * 6000);
+            }
+            Rect screen = {0, 0, playback_theme.metrics.screen_width,
+                           playback_theme.metrics.screen_height};
+            size_t bytes = (size_t)(screen.width * screen.height) * sizeof(Color);
+            LyricLayout f = now_playing_lyric_layout(&playback_theme, screen, NOW_PLAYING_IMMERSIVE,
+                                                     LYRIC_VISUAL_BARS);
+            int height = font_line_height(playback_theme.fonts.title);
+            int width = text_width(playback_theme.fonts.title, work->lyrics.lines[1]);
+            int x = f.lyrics.x + (f.lyrics.width - width) / 2;
+            int y = f.lyrics.y + (f.lyrics.height - height) / 2;
+            CHECK(width <= f.lyrics.width);
+            playback_settings.immersive_scene = IMMERSIVE_SCENE_OFF;
+            draw_passive_view(0, 0);
+            memcpy(full_frame, playback_pixels, bytes);
+            playback_settings.immersive_lyrics = IMMERSIVE_LYRICS_OFF;
+            draw_passive_view(0, 0);
+            memcpy(previous_pixels, playback_pixels, bytes);
+            CHECK(memcmp(previous_pixels, full_frame, bytes) != 0);
+            for (int scene = 0; scene < IMMERSIVE_SCENE_OFF; ++scene) {
+                playback_settings.immersive_scene = (uint8_t)scene;
+                playback_settings.immersive_lyrics = IMMERSIVE_FOCUS;
+                draw_passive_view(0, 0);
+                for (int row = y + 3; row < y + height - 3; ++row) {
+                    CHECK(memcmp(playback_pixels + row * screen.width + x,
+                                 full_frame + row * screen.width + x,
+                                 (size_t)width * sizeof(Color)) == 0);
+                }
+                CHECK(memcmp(playback_pixels, full_frame, bytes) != 0);
+                frame_position_ms = 0;
+                frame_now_ms = 0;
+                render_rows(band_frame, screen);
+                CHECK(memcmp(playback_pixels, band_frame, bytes) == 0);
+                playback_settings.immersive_lyrics = IMMERSIVE_LYRICS_OFF;
+                draw_passive_view(0, 0);
+                CHECK(memcmp(playback_pixels, previous_pixels, bytes) != 0);
+                memcpy(band_frame, playback_pixels, bytes);
+                work->lyrics.ready = false;
+                draw_passive_view(0, 0);
+                CHECK(memcmp(playback_pixels, band_frame, bytes) == 0);
+                work->lyrics.ready = true;
+            }
+            playing_module_work.owner = PLAYING_WORK_NONE;
+        }
+    }
+}
+
 static uint8_t large_cover_file[COVERS_HEADER_SIZE + COVERS_ENTRY_SIZE +
                                 (COVER_LARGE_PIXELS + COVER_HALF_PIXELS) * 2];
 
@@ -1235,6 +1317,7 @@ int main(void)
         TEST_CASE(a_band_frame_leaves_exactly_the_pixels_of_a_full_frame),
         TEST_CASE(cover_full_renders_native_222_detail_in_portrait_and_landscape),
         TEST_CASE(immersive_layout_reuses_full_cover_and_layers_lyrics_over_scene),
+        TEST_CASE(immersive_scenes_keep_lyrics_readable_and_can_hide_them),
         TEST_CASE(a_paused_resume_shows_its_planned_start_in_every_layout),
         TEST_CASE(now_playing_keeps_the_status_band_on_its_header_palette),
         TEST_CASE(classic_status_icons_keep_their_header_background),

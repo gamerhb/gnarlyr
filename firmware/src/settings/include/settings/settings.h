@@ -219,6 +219,7 @@ typedef enum ImmersiveLyrics {
     IMMERSIVE_FLOW,
     IMMERSIVE_CHAMELEON,
     IMMERSIVE_KINETIC,
+    IMMERSIVE_LYRICS_OFF,
     IMMERSIVE_LYRICS_COUNT
 } ImmersiveLyrics;
 

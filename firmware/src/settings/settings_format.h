@@ -71,6 +71,7 @@ enum {
     CHAM_PREF_BYTE = 12,
     CHAM_PREF_SOLID = 8,
     CHAM_PREF_IMMERSIVE = 16,
+    CHAM_PREF_LYRICS_OFF = 32,
     POWER_ON_BYTE = STATUS_ITEMS_BYTE,
     POWER_ON_BITS = 0x10,
     STATUS_ITEMS_BITS = 0xFF & ~(POWER_ON_BITS | SKIP_SILENCE_BIT | SPEECH_BOOST_BIT),
@@ -104,10 +105,9 @@ static inline bool settings_has_cham_prefs(const uint8_t *second)
 {
     unsigned version = second[CHAM_PREF_BYTE + 2];
     bool valid = version == 1 || ((version & 0x80) && (version & 7) < IMMERSIVE_SCENE_COUNT &&
-                                  ((version >> 3) & 3) < IMMERSIVE_LYRICS_COUNT &&
                                   ((version >> 5) & 3) < IMMERSIVE_MOTION_COUNT);
     return second[CHAM_PREF_BYTE] == 0x43 && second[CHAM_PREF_BYTE + 1] == 0x48 && valid &&
-           (second[CHAM_PREF_BYTE + 3] & 0xe0) == 0 &&
+           (second[CHAM_PREF_BYTE + 3] & 0xc0) == 0 &&
            (second[CHAM_PREF_BYTE + 3] & 7) < LYRIC_VISUAL_COUNT;
 }
 

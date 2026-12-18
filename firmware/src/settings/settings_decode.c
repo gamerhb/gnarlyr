@@ -204,6 +204,9 @@ static void read_second(const uint8_t *second, Settings *settings)
             settings->immersive_lyrics = (options >> 3) & 3;
             settings->immersive_motion = (options >> 5) & 3;
         }
+        if (second[CHAM_PREF_BYTE + 3] & CHAM_PREF_LYRICS_OFF) {
+            settings->immersive_lyrics = IMMERSIVE_LYRICS_OFF;
+        }
     }
     settings->status_bar_compact = (second[PANEL_BYTE] & 1u) != 0;
     settings->hide_status_logo = (second[PANEL_BYTE] & PANEL_HIDE_LOGO) != 0;

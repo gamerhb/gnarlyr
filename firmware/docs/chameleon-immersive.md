@@ -1,9 +1,9 @@
-# Chameleon Immersive: development pass 20–23
+# Chameleon Immersive: development passes 20–30
 
 Immersive retains the 222 × 222 cached large cover and hides the ordinary status
 header. Display settings independently select scene (Mandala, Orbital,
 Constellation, Spectrum, Wave, Off), lyric presentation (Classic Focus, Flow,
-Chameleon, Kinetic Type), and motion (Warp, Pulse, Off). The spectrum values and
+Chameleon, Kinetic Type, Off), and motion (Warp, Pulse, Off). The spectrum values and
 waveform come from the existing audio visual sample path; no decoder changes.
 Warp uses three discrete font-size steps, not interpolated zoom or word timing.
 Pulse uses a smoothed band-energy threshold. Kinetic splits the current line
@@ -13,15 +13,22 @@ Metadata occupies the first four rows; stream details scroll if needed.
 No lyric placeholder is drawn in Immersive.
 
 The existing Chameleon gradient endpoints from the previous pass are retained.
-Scene strokes are intentionally faint when lyrics exist. The scene and lyrics
-share a clipped region and the progress/times remain separate. These aesthetics
+Scene strokes use the native 0–15 alpha range and are faint when lyrics exist.
+Each lyric row restores the underlying gradient or solid color behind the text,
+with feathered edges; the scene remains visible outside the text. Setting
+Immersive lyrics to Off suppresses the lyrics independent of the scene, and
+allows scenes to render at stronger opacity. The dedicated lyrics reader and
+other Now Playing layouts remain unchanged. The scene and lyrics share a
+clipped region and the progress/times remain separate. These aesthetics
 and the device rendering cost require physical hardware validation.
 
 Settings use the previously reserved Chameleon preferences marker. Version 1
 remains readable and is written when the additional settings are default.
 The high bit in the former version byte announces version 2 packed options:
 scene in bits 0–2, lyrics in bits 3–4, motion in bits 5–6. Legacy preference flags
-are preserved. Old firmware does not recognize the new marker and can fall back
+are preserved; bit 5 of the flags byte selects lyrics Off. The other four
+lyric options keep their existing encoding. Firmware predating these flags
+may not recognize the marker with lyrics Off and can fall back
 to Hybrid when downgraded. Keep a backup of settings before a downgrade.
 
 ## Hindi and Marathi lyric text

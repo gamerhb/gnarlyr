@@ -1607,6 +1607,23 @@ static void immersive_options_round_trip_all_combinations(void)
     }
 }
 
+static void immersive_lyrics_off_persists_and_can_be_cleared(void)
+{
+    Settings settings = settings_defaults(), decoded;
+    uint8_t baseline[SETTINGS_FILE_SIZE], hidden[SETTINGS_FILE_SIZE], restored[SETTINGS_FILE_SIZE];
+    settings_encode(&settings, baseline);
+    settings.immersive_lyrics = IMMERSIVE_LYRICS_OFF;
+    settings_encode_preserving(&settings, baseline, hidden);
+    CHECK(settings_decode(hidden, sizeof hidden, &decoded));
+    CHECK_EQUAL(IMMERSIVE_LYRICS_OFF, decoded.immersive_lyrics);
+    CHECK_EQUAL(NOW_PLAYING_COVER, settings_now_playing_style(&decoded));
+    decoded.immersive_lyrics = IMMERSIVE_FOCUS;
+    settings_encode_preserving(&decoded, hidden, restored);
+    CHECK(settings_decode(restored, sizeof restored, &decoded));
+    CHECK_EQUAL(IMMERSIVE_FOCUS, decoded.immersive_lyrics);
+    CHECK(memcmp(baseline, restored, sizeof baseline) == 0);
+}
+
 static void battery_care_owns_only_e14_bits_three_and_four(void)
 {
     for (int filter = 0; filter < DAC_FILTER_COUNT; filter++) {
@@ -1826,6 +1843,7 @@ int main(void)
         TEST_CASE(lyric_presets_round_trip_all_three_style_bits),
         TEST_CASE(immersive_style_persists_without_disturbing_other_preferences),
         TEST_CASE(immersive_options_round_trip_all_combinations),
+        TEST_CASE(immersive_lyrics_off_persists_and_can_be_cleared),
         TEST_CASE(lyric_visual_preferences_round_trip_reset_and_preserve_unknown_bytes),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));

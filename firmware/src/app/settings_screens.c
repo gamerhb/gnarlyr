@@ -55,7 +55,8 @@ static const StringId IMMERSIVE_SCENE_OPTIONS[] = {
     STR_IMMERSIVE_MANDALA,    STR_IMMERSIVE_ORBITAL, STR_IMMERSIVE_CONSTELLATION,
     STR_NOW_PLAYING_SPECTRUM, STR_VISUAL_WAVE,       STR_OFF};
 static const StringId IMMERSIVE_LYRICS_OPTIONS[] = {STR_IMMERSIVE_FOCUS, STR_IMMERSIVE_FLOW,
-                                                    STR_IMMERSIVE_CHAMELEON, STR_IMMERSIVE_KINETIC};
+                                                    STR_IMMERSIVE_CHAMELEON, STR_IMMERSIVE_KINETIC,
+                                                    STR_OFF};
 static const StringId IMMERSIVE_MOTION_OPTIONS[] = {STR_IMMERSIVE_WARP, STR_IMMERSIVE_PULSE,
                                                     STR_OFF};
 static const StringId CHAM_BG_OPTIONS[] = {STR_CHAMELEON_GRADIENT, STR_BATTERY_SOLID};

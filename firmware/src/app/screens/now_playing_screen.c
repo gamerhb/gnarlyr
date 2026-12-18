@@ -996,7 +996,8 @@ static bool lyric_scope_animate(NowPlayingScreen *np, FrameDiff *diff, bool visi
     LyricVisualWork *work = playing_work_lyric_visual();
     LyricVisualizerMode mode = lyric_visual_mode(np);
     bool playing = visible && np->status.has_track && np->status.state == PLAYER_PLAYING;
-    bool immersive = style_of(np) == NOW_PLAYING_IMMERSIVE;
+    bool immersive = style_of(np) == NOW_PLAYING_IMMERSIVE &&
+                     np->config.settings->immersive_lyrics != IMMERSIVE_LYRICS_OFF;
     bool timed = immersive && work->lyrics.ready && work->lyrics.timed &&
                  np->config.settings->immersive_motion == IMMERSIVE_WARP;
     uint32_t token = player_token(np->config.player);
@@ -1182,8 +1183,8 @@ static void draw_immersive_scene(const NowPlayingScreen *np, Canvas *canvas, Rec
     Canvas clip = canvas_clipped(canvas, area);
     const Theme *theme = np->config.theme;
     unsigned phase = active ? work->updated_ms / 90 : 0;
-    WireStroke faint = {theme->colors.accent, has_lyrics ? 34 : 85};
-    WireStroke bright = {theme->colors.accent, has_lyrics ? 68 : 205};
+    WireStroke faint = {theme->colors.accent, has_lyrics ? 3 : 6};
+    WireStroke bright = {theme->colors.accent, has_lyrics ? 8 : COLOR_ALPHA_OPAQUE};
     if (scene == IMMERSIVE_MANDALA) {
         scene_ellipse(&clip, area, 52, 0, false, faint);
         scene_ellipse(&clip, area, 68, phase, true, faint);
@@ -1383,7 +1384,57 @@ static void draw_lyric_lines(const NowPlayingScreen *np, Canvas *canvas, Rect ar
     }
 }
 
-static void centered_lyric(Canvas *canvas, TextStyle style, Rect area, const char *text)
+static Color gradient_pixel(Color from, Color to, unsigned phase, unsigned threshold);
+
+static void quiet_lyric_backdrop(const NowPlayingScreen *np, Canvas *canvas, Rect area)
+{
+    if (np->config.settings->immersive_scene == IMMERSIVE_SCENE_OFF || rect_is_empty(area)) {
+        return;
+    }
+    area.x -= 4;
+    area.width += 8;
+    Rect visible = rect_intersection(canvas->clip, area);
+    if (rect_is_empty(visible)) {
+        return;
+    }
+    const Theme *theme = np->config.theme;
+    bool gradient = theme->appearance == UINT8_MAX - 1 && !np->config.settings->chameleon_solid;
+    for (int y = visible.y; y < visible.y + visible.height; ++y) {
+        Color first = theme->colors.background;
+        Color second = first;
+        if (gradient) {
+            unsigned phase = (unsigned)y * 256 / (unsigned)(theme->metrics.screen_height - 1);
+            unsigned threshold = y & 1 ? 3 : 0;
+            first = gradient_pixel(theme->colors.backdrop_top, theme->colors.backdrop_bottom, phase,
+                                   threshold);
+            second = gradient_pixel(theme->colors.backdrop_top, theme->colors.backdrop_bottom,
+                                    phase, threshold ^ 2);
+        }
+        Color *pixel = canvas->pixels + (y - canvas->bounds.y) * canvas->bounds.width + visible.x -
+                       canvas->bounds.x;
+        int vertical = y - area.y + 1;
+        int bottom = area.y + area.height - y;
+        vertical = vertical < bottom ? vertical : bottom;
+        for (int x = visible.x; x < visible.x + visible.width; ++x, ++pixel) {
+            Color background = x & 1 ? second : first;
+            if (*pixel == background) {
+                continue;
+            }
+            int edge = x - area.x + 1;
+            int right = area.x + area.width - x;
+            edge = edge < right ? edge : right;
+            edge = edge < vertical ? edge : vertical;
+            if (edge >= 4) {
+                *pixel = background;
+            } else {
+                *pixel = color_blend(*pixel, background, (uint8_t)(edge * 4));
+            }
+        }
+    }
+}
+
+static void centered_lyric(const NowPlayingScreen *np, Canvas *canvas, TextStyle style, Rect area,
+                           const char *text)
 {
     int line = font_line_height(style.font);
     Canvas clip = canvas_clipped(canvas, area);
@@ -1396,11 +1447,15 @@ static void centered_lyric(Canvas *canvas, TextStyle style, Rect area, const cha
         memcpy(row, text, count);
         row[count] = '\0';
         if (area.height < 2 * line && text[count] != '\0') {
-            label_draw(&clip, style, (Label){{area.x, area.y, area.width, line}, text});
+            Rect bounds = {area.x, area.y, area.width, line};
+            quiet_lyric_backdrop(np, &clip, bounds);
+            label_draw(&clip, style, (Label){bounds, text});
             break;
         }
         Rect bounds = {area.x, area.y, area.width, line};
-        label_draw(&clip, style, (Label){label_centered_area(style.font, bounds, row), row});
+        Rect centered = label_centered_area(style.font, bounds, row);
+        quiet_lyric_backdrop(np, &clip, centered);
+        label_draw(&clip, style, (Label){centered, row});
         text += count;
         while (*text == ' ') {
             ++text;
@@ -1410,9 +1465,10 @@ static void centered_lyric(Canvas *canvas, TextStyle style, Rect area, const cha
     }
 }
 
-static bool draw_kinetic_lyric(Canvas *canvas, const Theme *theme, Rect area, const Font *font,
-                               Color ink, const char *text)
+static bool draw_kinetic_lyric(const NowPlayingScreen *np, Canvas *canvas, Rect area,
+                               const Font *font, Color ink, const char *text)
 {
+    const Theme *theme = np->config.theme;
     char phrase[LYRICS_LINE_BYTES];
     size_t bytes = 0;
     while (bytes < sizeof phrase && text[bytes] != '\0') {
@@ -1442,9 +1498,9 @@ static bool draw_kinetic_lyric(Canvas *canvas, const Theme *theme, Rect area, co
         return false;
     }
     int top = area.y + (area.height - first_height - second_height - 2) / 2;
-    centered_lyric(canvas, (TextStyle){font, ink, false},
+    centered_lyric(np, canvas, (TextStyle){font, ink, false},
                    (Rect){area.x, top, area.width, first_height}, phrase);
-    centered_lyric(canvas, (TextStyle){second, theme->colors.text_secondary, false},
+    centered_lyric(np, canvas, (TextStyle){second, theme->colors.text_secondary, false},
                    (Rect){area.x, top + first_height + 2, area.width, second_height},
                    text + split + 1);
     return true;
@@ -1476,7 +1532,7 @@ static void draw_immersive_lyrics(const NowPlayingScreen *np, Canvas *canvas, Re
         font = &FONT_INTER_SEMIBOLD_26;
     }
     if (style == IMMERSIVE_KINETIC && panel->timed &&
-        draw_kinetic_lyric(canvas, theme, area, font, theme->colors.text, panel->lines[1])) {
+        draw_kinetic_lyric(np, canvas, area, font, theme->colors.text, panel->lines[1])) {
         return;
     }
     int height = label_wrap_count(font, panel->lines[1], area.width) * font_line_height(font);
@@ -1495,26 +1551,25 @@ static void draw_immersive_lyrics(const NowPlayingScreen *np, Canvas *canvas, Re
         }
     }
     int y = area.y + (area.height - height - 2 * context * small) / 2;
-    TextStyle quiet = {context_font, theme->colors.text_secondary, false};
-    TextStyle distant = {
-        context_font, color_between(theme->colors.background, theme->colors.text_secondary, 3, 4),
-        false};
+    TextStyle quiet = {
+        context_font, color_between(theme->colors.text_secondary, theme->colors.text, 1, 2), false};
+    TextStyle distant = {context_font, theme->colors.text_secondary, false};
     for (int i = context; i > 0; --i) {
         const char *line = i == 2 ? panel->outer[0] : panel->lines[0];
-        centered_lyric(canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
+        centered_lyric(np, canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
                        line);
         y += small;
     }
     Color ink = panel->timed ? theme->colors.text : theme->colors.text_secondary;
     if (panel->timed && style == IMMERSIVE_CHAMELEON) {
-        ink = color_between(ink, theme->colors.accent, 1, 3);
+        ink = color_between(ink, theme->colors.accent, 1, 4);
     }
-    centered_lyric(canvas, (TextStyle){font, ink, false}, (Rect){area.x, y, area.width, height},
+    centered_lyric(np, canvas, (TextStyle){font, ink, false}, (Rect){area.x, y, area.width, height},
                    panel->lines[1]);
     y += height;
     for (int i = 1; i <= context; ++i) {
         const char *line = i == 2 ? panel->outer[1] : panel->lines[2];
-        centered_lyric(canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
+        centered_lyric(np, canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
                        line);
         y += small;
     }
@@ -1571,6 +1626,9 @@ static void draw_lyric_scope(const NowPlayingScreen *np, Canvas *canvas, Rect co
     const LyricsPanel *panel = playing_work_current_lyrics();
     Rect lines = f.lyrics;
     bool has_lyrics = panel != NULL && panel->ready && panel->index.count > 0;
+    if (immersive && np->config.settings->immersive_lyrics == IMMERSIVE_LYRICS_OFF) {
+        has_lyrics = false;
+    }
     if (immersive) {
         draw_immersive_scene(np, canvas, f.visual, has_lyrics);
     }
