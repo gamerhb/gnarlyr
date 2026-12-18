@@ -49,6 +49,7 @@ LyricVisualWork *playing_work_lyric_visual(void)
         }
         for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
             work->wave[i] = 0;
+            work->stereo[0][i] = work->stereo[1][i] = 0;
         }
     }
     return work;

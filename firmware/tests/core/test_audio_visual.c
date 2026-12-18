@@ -141,10 +141,39 @@ static void waveform_uses_newest_ring_samples_and_clears_missing_data(void)
     }
 }
 
+static void stereo_waveforms_keep_channels_distinct_and_clear_missing_data(void)
+{
+    int16_t left[AUDIO_VISUAL_WAVE_POINTS], right[AUDIO_VISUAL_WAVE_POINTS];
+    int16_t mono[AUDIO_VISUAL_WAVE_POINTS];
+    for (unsigned i = 0; i < 512; ++i) {
+        words[2 * i] = i * 40u << 16;
+        words[2 * i + 1] = (uint32_t)(-(int)i * 20) << 16;
+    }
+    AudioVisualBuffer buffer = {words, 512, 480, 96, 6400};
+    audio_visual_stereo_waveform(buffer, left, right);
+    audio_visual_waveform(buffer, mono);
+    for (int i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+        CHECK_EQUAL(i * 40, left[i]);
+        CHECK_EQUAL(-i * 20, right[i]);
+        CHECK_EQUAL((left[i] + right[i]) / 2, mono[i]);
+    }
+    audio_visual_stereo_waveform((AudioVisualBuffer){words, 512, 510, 4, 44100}, left, right);
+    CHECK_EQUAL(20400, left[0]);
+    CHECK_EQUAL(-10200, right[0]);
+    CHECK_EQUAL(40, left[63]);
+    CHECK_EQUAL(-20, right[63]);
+    audio_visual_stereo_waveform((AudioVisualBuffer){0}, left, right);
+    for (int i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+        CHECK_EQUAL(0, left[i]);
+        CHECK_EQUAL(0, right[i]);
+    }
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(waveform_uses_newest_ring_samples_and_clears_missing_data),
+        TEST_CASE(stereo_waveforms_keep_channels_distinct_and_clear_missing_data),
         TEST_CASE(fft_matches_a_double_dft_for_every_bin),
         TEST_CASE(ballistics_match_a_300_ms_reference_with_small_overshoot),
         TEST_CASE(logarithmic_bands_cover_each_positive_bin_once),

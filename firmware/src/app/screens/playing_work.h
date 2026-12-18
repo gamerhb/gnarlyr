@@ -51,6 +51,7 @@ typedef struct LyricVisualWork {
     AudioVisualWork fft;
     uint8_t bands[AUDIO_VISUAL_BANDS];
     int16_t wave[AUDIO_VISUAL_WAVE_POINTS];
+    int16_t stereo[2][AUDIO_VISUAL_WAVE_POINTS];
     uint32_t token;
     uint32_t updated_ms;
     uint32_t motion_token;

@@ -163,12 +163,15 @@ AudioVisualLevels audio_visual_measure(AudioVisualWork *work, AudioVisualBuffer 
     return levels;
 }
 
-void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL_WAVE_POINTS])
+static void waveform(AudioVisualBuffer buffer, int16_t *points, int16_t *other)
 {
     uint32_t count = buffer.count < buffer.frames ? buffer.count : buffer.frames;
     if (buffer.words == 0 || count == 0 || buffer.rate == 0) {
         for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
             points[i] = 0;
+            if (other != NULL) {
+                other[i] = 0;
+            }
         }
         return;
     }
@@ -185,6 +188,22 @@ void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL
         uint32_t frame = (uint32_t)(((uint64_t)start + offset) % buffer.frames);
         int32_t left = (int32_t)buffer.words[(size_t)frame * 2] >> 16;
         int32_t right = (int32_t)buffer.words[(size_t)frame * 2 + 1] >> 16;
-        points[i] = (int16_t)((left + right) / 2);
+        if (other != NULL) {
+            points[i] = (int16_t)left;
+            other[i] = (int16_t)right;
+        } else {
+            points[i] = (int16_t)((left + right) / 2);
+        }
     }
+}
+
+void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL_WAVE_POINTS])
+{
+    waveform(buffer, points, NULL);
+}
+
+void audio_visual_stereo_waveform(AudioVisualBuffer buffer, int16_t left[AUDIO_VISUAL_WAVE_POINTS],
+                                  int16_t right[AUDIO_VISUAL_WAVE_POINTS])
+{
+    waveform(buffer, left, right);
 }

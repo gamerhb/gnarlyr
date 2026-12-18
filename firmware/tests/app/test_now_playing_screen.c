@@ -13,6 +13,7 @@
 #include "screen_snapshot.h"
 #include "screens/now_playing_screen.h"
 #include "screens/playing_work.h"
+#include "ui/label.h"
 #include "ui/marquee.h"
 
 enum {
@@ -1165,13 +1166,15 @@ static void immersive_scenes_keep_lyrics_readable_and_can_hide_them(void)
             work->lyrics.timed = true;
             work->lyrics.index.count = 1;
             strcpy(work->lyrics.lines[0], "Earlier");
-            strcpy(work->lyrics.lines[1], "Read the words");
+            strcpy(work->lyrics.lines[1], "Read    words");
             strcpy(work->lyrics.lines[2], "Later");
             for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
                 work->bands[i] = 220;
             }
             for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
                 work->wave[i] = (int16_t)(((int)(i % 9) - 4) * 6000);
+                work->stereo[0][i] = (int16_t)(((int)(i % 8) - 4) * 7000);
+                work->stereo[1][i] = (int16_t)(((int)(i % 5) - 2) * 12000);
             }
             Rect screen = {0, 0, playback_theme.metrics.screen_width,
                            playback_theme.metrics.screen_height};
@@ -1190,16 +1193,45 @@ static void immersive_scenes_keep_lyrics_readable_and_can_hide_them(void)
             draw_passive_view(0, 0);
             memcpy(previous_pixels, playback_pixels, bytes);
             CHECK(memcmp(previous_pixels, full_frame, bytes) != 0);
-            for (int scene = 0; scene < IMMERSIVE_SCENE_OFF; ++scene) {
+            for (int scene = 0; scene < IMMERSIVE_SCENE_COUNT; ++scene) {
+                if (scene == IMMERSIVE_SCENE_OFF) {
+                    continue;
+                }
                 playback_settings.immersive_scene = (uint8_t)scene;
                 playback_settings.immersive_lyrics = IMMERSIVE_FOCUS;
+                work->mode = scene == IMMERSIVE_MULTI_WAVE ? LYRIC_VISUAL_COUNT : LYRIC_VISUAL_WAVE;
+                memset(work->lyrics.lines, 0, sizeof work->lyrics.lines);
                 draw_passive_view(0, 0);
-                for (int row = y + 3; row < y + height - 3; ++row) {
-                    CHECK(memcmp(playback_pixels + row * screen.width + x,
-                                 full_frame + row * screen.width + x,
-                                 (size_t)width * sizeof(Color)) == 0);
+                memcpy(full_frame, playback_pixels, bytes);
+                strcpy(work->lyrics.lines[0], "Earlier");
+                strcpy(work->lyrics.lines[1], "Read    words");
+                strcpy(work->lyrics.lines[2], "Later");
+                draw_passive_view(0, 0);
+                int gap_start = x + text_width(playback_theme.fonts.title, "Read") + 2;
+                int gap_width = text_width(playback_theme.fonts.title, "    ") - 4;
+                CHECK(gap_width > 0);
+                for (int row = y; row < y + height; ++row) {
+                    CHECK(memcmp(playback_pixels + row * screen.width + gap_start,
+                                 full_frame + row * screen.width + gap_start,
+                                 (size_t)gap_width * sizeof(Color)) == 0);
                 }
-                CHECK(memcmp(playback_pixels, full_frame, bytes) != 0);
+                CHECK(memcmp(playback_pixels + y * screen.width, full_frame + y * screen.width,
+                             (size_t)(screen.width * height) * sizeof(Color)) != 0);
+                Canvas plain = canvas_make(full_frame, screen);
+                const Font *small_font = &FONT_INTER_REGULAR_16;
+                int small = font_line_height(small_font);
+                Color ink = color_between(playback_theme.colors.text_secondary,
+                                          playback_theme.colors.text, 1, 2);
+                for (int side = 0; side < 2; ++side) {
+                    int top = side == 0 ? y - small : y + height;
+                    const char *line = work->lyrics.lines[side * 2];
+                    Rect row = {f.lyrics.x, top, f.lyrics.width, small};
+                    label_draw(&plain, (TextStyle){small_font, ink, false},
+                               (Label){label_centered_area(small_font, row, line), line});
+                    CHECK(memcmp(playback_pixels + top * screen.width,
+                                 full_frame + top * screen.width,
+                                 (size_t)(screen.width * small) * sizeof(Color)) == 0);
+                }
                 frame_position_ms = 0;
                 frame_now_ms = 0;
                 render_rows(band_frame, screen);

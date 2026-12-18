@@ -1028,4 +1028,5 @@ static const char *const STRINGS_ENGLISH[STRING_COUNT] = {
     [STR_IMMERSIVE_WARP] = "Warp",
     [STR_IMMERSIVE_PULSE] = "Pulse",
     [STR_IMMERSIVE_CHAMELEON] = "Chameleon",
+    [STR_IMMERSIVE_MULTI_WAVE] = "Multi Wave",
 };

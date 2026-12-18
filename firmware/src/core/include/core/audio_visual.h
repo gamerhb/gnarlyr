@@ -37,6 +37,8 @@ typedef struct AudioVisualNeedle {
 } AudioVisualNeedle;
 
 void audio_visual_waveform(AudioVisualBuffer buffer, int16_t points[AUDIO_VISUAL_WAVE_POINTS]);
+void audio_visual_stereo_waveform(AudioVisualBuffer buffer, int16_t left[AUDIO_VISUAL_WAVE_POINTS],
+                                  int16_t right[AUDIO_VISUAL_WAVE_POINTS]);
 void audio_visual_fft(AudioVisualWork *work);
 void audio_visual_needle(AudioVisualNeedle *needle, uint16_t target, uint32_t elapsed_ms);
 int audio_visual_band_edge(int band);

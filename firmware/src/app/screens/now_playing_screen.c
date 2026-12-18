@@ -974,7 +974,8 @@ static LyricVisualizerMode lyric_visual_mode(const NowPlayingScreen *np)
         if (scene == IMMERSIVE_SCENE_OFF) {
             return LYRIC_VISUAL_OFF;
         }
-        return scene == IMMERSIVE_SCOPE ? LYRIC_VISUAL_WAVE : LYRIC_VISUAL_BARS;
+        return scene == IMMERSIVE_SCOPE || scene == IMMERSIVE_MULTI_WAVE ? LYRIC_VISUAL_WAVE
+                                                                         : LYRIC_VISUAL_BARS;
     }
     return now_playing_lyric_visual_mode(style_of(np), np->config.settings->lyric_visualizer);
 }
@@ -996,8 +997,10 @@ static bool lyric_scope_animate(NowPlayingScreen *np, FrameDiff *diff, bool visi
     LyricVisualWork *work = playing_work_lyric_visual();
     LyricVisualizerMode mode = lyric_visual_mode(np);
     bool playing = visible && np->status.has_track && np->status.state == PLAYER_PLAYING;
-    bool immersive = style_of(np) == NOW_PLAYING_IMMERSIVE &&
-                     np->config.settings->immersive_lyrics != IMMERSIVE_LYRICS_OFF;
+    bool is_immersive = style_of(np) == NOW_PLAYING_IMMERSIVE;
+    bool multi = is_immersive && np->config.settings->immersive_scene == IMMERSIVE_MULTI_WAVE;
+    uint8_t mode_key = multi ? LYRIC_VISUAL_COUNT : (uint8_t)mode;
+    bool immersive = is_immersive && np->config.settings->immersive_lyrics != IMMERSIVE_LYRICS_OFF;
     bool timed = immersive && work->lyrics.ready && work->lyrics.timed &&
                  np->config.settings->immersive_motion == IMMERSIVE_WARP;
     uint32_t token = player_token(np->config.player);
@@ -1025,11 +1028,11 @@ static bool lyric_scope_animate(NowPlayingScreen *np, FrameDiff *diff, bool visi
         work->active = false;
         return visible && changed;
     }
-    if (work->active && work->token == token && work->mode == mode &&
+    if (work->active && work->token == token && work->mode == mode_key &&
         np->now_ms - work->updated_ms < AUDIO_VISUAL_FRAME_MS) {
         return changed;
     }
-    changed |= !work->active || work->token != token || work->mode != mode;
+    changed |= !work->active || work->token != token || work->mode != mode_key;
     AudioVisualBuffer buffer = hal_audio_visual_buffer();
     if (lyric_visual_bars(mode) || pulse) {
         AudioVisualLevels levels = audio_visual_measure(&work->fft, buffer, true);
@@ -1044,13 +1047,21 @@ static bool lyric_scope_animate(NowPlayingScreen *np, FrameDiff *diff, bool visi
         changed |= pulse && next_energy != work->energy;
         work->energy = next_energy;
     }
-    if (lyric_visual_wave(mode)) {
+    if (multi) {
+        int16_t stereo[2][AUDIO_VISUAL_WAVE_POINTS];
+        audio_visual_stereo_waveform(buffer, stereo[0], stereo[1]);
+        changed |= memcmp(stereo, work->stereo, sizeof stereo) != 0;
+        memcpy(work->stereo, stereo, sizeof stereo);
+        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+            work->wave[i] = (int16_t)(((int)stereo[0][i] + stereo[1][i]) / 2);
+        }
+    } else if (lyric_visual_wave(mode)) {
         int16_t wave[AUDIO_VISUAL_WAVE_POINTS];
         audio_visual_waveform(buffer, wave);
         changed |= memcmp(wave, work->wave, sizeof wave) != 0;
         memcpy(work->wave, wave, sizeof wave);
     }
-    work->mode = (uint8_t)mode;
+    work->mode = mode_key;
     work->token = token;
     work->updated_ms = np->now_ms;
     work->active = true;
@@ -1167,6 +1178,31 @@ static void scene_ellipse(Canvas *canvas, Rect area, int radius, unsigned phase,
     }
 }
 
+static void immersive_wave(Canvas *canvas, Rect area, const int16_t *samples, WireStroke stroke)
+{
+    if (area.height < 7 || !touches(canvas, area)) {
+        return;
+    }
+    WirePoint previous = {0};
+    for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
+        int x = area.x + (int)i * (area.width - 1) / (AUDIO_VISUAL_WAVE_POINTS - 1);
+        int y = area.y + area.height / 2;
+        if (samples != NULL) {
+            y -= samples[i] * (area.height / 2 - 3) / 32768;
+        }
+        WirePoint point = {x * 16, y * 16, 0};
+        if (i != 0) {
+            wireframe_line(canvas, previous, point, stroke);
+            if (stroke.alpha == COLOR_ALPHA_OPAQUE) {
+                WirePoint below = {previous.x, previous.y + 16, 0};
+                WirePoint tip = {point.x, point.y + 16, 0};
+                wireframe_line(canvas, below, tip, stroke);
+            }
+        }
+        previous = point;
+    }
+}
+
 static void draw_immersive_scene(const NowPlayingScreen *np, Canvas *canvas, Rect area,
                                  bool has_lyrics)
 {
@@ -1183,8 +1219,8 @@ static void draw_immersive_scene(const NowPlayingScreen *np, Canvas *canvas, Rec
     Canvas clip = canvas_clipped(canvas, area);
     const Theme *theme = np->config.theme;
     unsigned phase = active ? work->updated_ms / 90 : 0;
-    WireStroke faint = {theme->colors.accent, has_lyrics ? 3 : 6};
-    WireStroke bright = {theme->colors.accent, has_lyrics ? 8 : COLOR_ALPHA_OPAQUE};
+    WireStroke faint = {theme->colors.accent, has_lyrics ? 6 : 9};
+    WireStroke bright = {theme->colors.accent, has_lyrics ? 12 : COLOR_ALPHA_OPAQUE};
     if (scene == IMMERSIVE_MANDALA) {
         scene_ellipse(&clip, area, 52, 0, false, faint);
         scene_ellipse(&clip, area, 68, phase, true, faint);
@@ -1227,19 +1263,17 @@ static void draw_immersive_scene(const NowPlayingScreen *np, Canvas *canvas, Rec
             previous = point;
         }
     } else if (scene == IMMERSIVE_SCOPE) {
-        WirePoint previous = {0};
-        for (unsigned i = 0; i < AUDIO_VISUAL_WAVE_POINTS; ++i) {
-            int x = area.x + (int)i * (area.width - 1) / (AUDIO_VISUAL_WAVE_POINTS - 1);
-            int y = area.y + area.height / 2;
-            if (active) {
-                y -= work->wave[i] * (area.height / 2 - 3) / 32768;
-            }
-            WirePoint point = {x * 16, y * 16, 0};
-            if (i != 0) {
-                wireframe_line(&clip, previous, point, bright);
-            }
-            previous = point;
-        }
+        immersive_wave(&clip, area, active ? work->wave : NULL, bright);
+    } else if (scene == IMMERSIVE_MULTI_WAVE) {
+        bool stereo = active && work->mode == LYRIC_VISUAL_COUNT;
+        Rect lane = {area.x, area.y, area.width, area.height / 3};
+        immersive_wave(&clip, lane, stereo ? work->stereo[0] : NULL, bright);
+        lane.y += lane.height;
+        WireStroke mix = {theme->colors.text_secondary, faint.alpha};
+        immersive_wave(&clip, lane, stereo ? work->wave : NULL, mix);
+        lane.y += lane.height;
+        bright.color = theme->colors.accent_alt;
+        immersive_wave(&clip, lane, stereo ? work->stereo[1] : NULL, bright);
     } else {
         for (unsigned i = 0; i < AUDIO_VISUAL_BANDS; ++i) {
             int x = (area.x + (int)(2 * i + 1) * area.width / (2 * AUDIO_VISUAL_BANDS)) * 16;
@@ -1248,6 +1282,11 @@ static void draw_immersive_scene(const NowPlayingScreen *np, Canvas *canvas, Rec
             WirePoint from = {x, y, 0};
             WirePoint to = {x, y - (area.height - 4) * 16 * level / 255, 0};
             wireframe_line(&clip, from, to, bright);
+            if (!has_lyrics) {
+                from.x += 16;
+                to.x += 16;
+                wireframe_line(&clip, from, to, bright);
+            }
         }
     }
 }
@@ -1384,53 +1423,29 @@ static void draw_lyric_lines(const NowPlayingScreen *np, Canvas *canvas, Rect ar
     }
 }
 
-static Color gradient_pixel(Color from, Color to, unsigned phase, unsigned threshold);
-
-static void quiet_lyric_backdrop(const NowPlayingScreen *np, Canvas *canvas, Rect area)
+static void immersive_lyric_label(const NowPlayingScreen *np, Canvas *canvas, TextStyle style,
+                                  Label label)
 {
-    if (np->config.settings->immersive_scene == IMMERSIVE_SCENE_OFF || rect_is_empty(area)) {
-        return;
-    }
-    area.x -= 4;
-    area.width += 8;
-    Rect visible = rect_intersection(canvas->clip, area);
-    if (rect_is_empty(visible)) {
-        return;
-    }
-    const Theme *theme = np->config.theme;
-    bool gradient = theme->appearance == UINT8_MAX - 1 && !np->config.settings->chameleon_solid;
-    for (int y = visible.y; y < visible.y + visible.height; ++y) {
-        Color first = theme->colors.background;
-        Color second = first;
-        if (gradient) {
-            unsigned phase = (unsigned)y * 256 / (unsigned)(theme->metrics.screen_height - 1);
-            unsigned threshold = y & 1 ? 3 : 0;
-            first = gradient_pixel(theme->colors.backdrop_top, theme->colors.backdrop_bottom, phase,
-                                   threshold);
-            second = gradient_pixel(theme->colors.backdrop_top, theme->colors.backdrop_bottom,
-                                    phase, threshold ^ 2);
+    if (np != NULL && np->config.settings->immersive_scene != IMMERSIVE_SCENE_OFF &&
+        touches(canvas, label.area)) {
+        const Theme *theme = np->config.theme;
+        Color backdrop = theme->colors.background;
+        if (theme->appearance == UINT8_MAX - 1 && !np->config.settings->chameleon_solid) {
+            backdrop = color_between(theme->colors.backdrop_top, theme->colors.backdrop_bottom,
+                                     label.area.y + label.area.height / 2,
+                                     theme->metrics.screen_height - 1);
         }
-        Color *pixel = canvas->pixels + (y - canvas->bounds.y) * canvas->bounds.width + visible.x -
-                       canvas->bounds.x;
-        int vertical = y - area.y + 1;
-        int bottom = area.y + area.height - y;
-        vertical = vertical < bottom ? vertical : bottom;
-        for (int x = visible.x; x < visible.x + visible.width; ++x, ++pixel) {
-            Color background = x & 1 ? second : first;
-            if (*pixel == background) {
-                continue;
-            }
-            int edge = x - area.x + 1;
-            int right = area.x + area.width - x;
-            edge = edge < right ? edge : right;
-            edge = edge < vertical ? edge : vertical;
-            if (edge >= 4) {
-                *pixel = background;
-            } else {
-                *pixel = color_blend(*pixel, background, (uint8_t)(edge * 4));
-            }
+        TextStyle halo = {style.font, backdrop, false};
+        Rect bounds = {label.area.x - 1, label.area.y, label.area.width + 2, label.area.height};
+        Canvas row = canvas_clipped(canvas, bounds);
+        for (int side = 0; side < 4; ++side) {
+            Label offset = label;
+            offset.area.x += (side == 0) - (side == 1);
+            offset.area.y += (side == 2) - (side == 3);
+            label_draw(&row, halo, offset);
         }
     }
+    label_draw(canvas, style, label);
 }
 
 static void centered_lyric(const NowPlayingScreen *np, Canvas *canvas, TextStyle style, Rect area,
@@ -1448,14 +1463,12 @@ static void centered_lyric(const NowPlayingScreen *np, Canvas *canvas, TextStyle
         row[count] = '\0';
         if (area.height < 2 * line && text[count] != '\0') {
             Rect bounds = {area.x, area.y, area.width, line};
-            quiet_lyric_backdrop(np, &clip, bounds);
-            label_draw(&clip, style, (Label){bounds, text});
+            immersive_lyric_label(np, &clip, style, (Label){bounds, text});
             break;
         }
         Rect bounds = {area.x, area.y, area.width, line};
         Rect centered = label_centered_area(style.font, bounds, row);
-        quiet_lyric_backdrop(np, &clip, centered);
-        label_draw(&clip, style, (Label){centered, row});
+        immersive_lyric_label(np, &clip, style, (Label){centered, row});
         text += count;
         while (*text == ' ') {
             ++text;
@@ -1556,7 +1569,7 @@ static void draw_immersive_lyrics(const NowPlayingScreen *np, Canvas *canvas, Re
     TextStyle distant = {context_font, theme->colors.text_secondary, false};
     for (int i = context; i > 0; --i) {
         const char *line = i == 2 ? panel->outer[0] : panel->lines[0];
-        centered_lyric(np, canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
+        centered_lyric(NULL, canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
                        line);
         y += small;
     }
@@ -1569,7 +1582,7 @@ static void draw_immersive_lyrics(const NowPlayingScreen *np, Canvas *canvas, Re
     y += height;
     for (int i = 1; i <= context; ++i) {
         const char *line = i == 2 ? panel->outer[1] : panel->lines[2];
-        centered_lyric(np, canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
+        centered_lyric(NULL, canvas, i == 2 ? distant : quiet, (Rect){area.x, y, area.width, small},
                        line);
         y += small;
     }

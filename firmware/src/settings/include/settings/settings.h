@@ -211,6 +211,7 @@ typedef enum ImmersiveScene {
     IMMERSIVE_SPECTRUM,
     IMMERSIVE_SCOPE,
     IMMERSIVE_SCENE_OFF,
+    IMMERSIVE_MULTI_WAVE,
     IMMERSIVE_SCENE_COUNT
 } ImmersiveScene;
 

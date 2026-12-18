@@ -1,10 +1,12 @@
-# Chameleon Immersive: development passes 20–30
+# Chameleon Immersive: development passes 20–31
 
 Immersive retains the 222 × 222 cached large cover and hides the ordinary status
 header. Display settings independently select scene (Mandala, Orbital,
-Constellation, Spectrum, Wave, Off), lyric presentation (Classic Focus, Flow,
+Constellation, Spectrum, Wave, Off, Multi Wave), lyric presentation (Classic Focus, Flow,
 Chameleon, Kinetic Type, Off), and motion (Warp, Pulse, Off). The spectrum values and
 waveform come from the existing audio visual sample path; no decoder changes.
+Multi Wave shows distinct left, mono mix and right audio traces in three lanes.
+The single Wave retains its original mono trace.
 Warp uses three discrete font-size steps, not interpolated zoom or word timing.
 Pulse uses a smoothed band-energy threshold. Kinetic splits the current line
 near its midpoint at a space when the two phrases fit. Flow caches two extra
@@ -13,9 +15,10 @@ Metadata occupies the first four rows; stream details scroll if needed.
 No lyric placeholder is drawn in Immersive.
 
 The existing Chameleon gradient endpoints from the previous pass are retained.
-Scene strokes use the native 0–15 alpha range and are faint when lyrics exist.
-Each lyric row restores the underlying gradient or solid color behind the text,
-with feathered edges; the scene remains visible outside the text. Setting
+Scene strokes use the native 0–15 alpha range. The artwork remains vivid even
+with lyrics enabled; only the current lyric receives a one-pixel glyph-shaped
+halo, sampled from the backdrop at the row center. Context lyrics are drawn
+without masking. Wave and Spectrum have thicker strokes with lyrics hidden. Setting
 Immersive lyrics to Off suppresses the lyrics independent of the scene, and
 allows scenes to render at stronger opacity. The dedicated lyrics reader and
 other Now Playing layouts remain unchanged. The scene and lyrics share a
@@ -27,8 +30,9 @@ remains readable and is written when the additional settings are default.
 The high bit in the former version byte announces version 2 packed options:
 scene in bits 0–2, lyrics in bits 3–4, motion in bits 5–6. Legacy preference flags
 are preserved; bit 5 of the flags byte selects lyrics Off. The other four
-lyric options keep their existing encoding. Firmware predating these flags
-may not recognize the marker with lyrics Off and can fall back
+lyric options keep their existing encoding. Multi Wave uses the next scene
+value (6); Off retains value 5. Firmware predating these flags
+may not recognize the marker with lyrics Off or Multi Wave and can fall back
 to Hybrid when downgraded. Keep a backup of settings before a downgrade.
 
 ## Hindi and Marathi lyric text
