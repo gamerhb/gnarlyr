@@ -7632,6 +7632,21 @@ static void lyric_visualizer_modes_render_signal_and_skip_off(void)
     }
 }
 
+static void lyric_presets_have_distinct_visual_defaults(void)
+{
+    CHECK_EQUAL(LYRIC_VISUAL_WAVE,
+                now_playing_lyric_visual_mode(NOW_PLAYING_LYRIC_SCOPE, LYRIC_VISUAL_PRESET));
+    CHECK_EQUAL(LYRIC_VISUAL_BARS,
+                now_playing_lyric_visual_mode(NOW_PLAYING_HYBRID, LYRIC_VISUAL_PRESET));
+    CHECK_EQUAL(LYRIC_VISUAL_SEGMENTED_BOTH,
+                now_playing_lyric_visual_mode(NOW_PLAYING_STUDIO, LYRIC_VISUAL_PRESET));
+    for (int preset = NOW_PLAYING_LYRIC_SCOPE; preset <= NOW_PLAYING_STUDIO; ++preset) {
+        for (int mode = LYRIC_VISUAL_OFF; mode < LYRIC_VISUAL_COUNT; ++mode) {
+            CHECK_EQUAL(mode, now_playing_lyric_visual_mode((NowPlayingStyle)preset, mode));
+        }
+    }
+}
+
 static void lyric_layout_geometry_stays_inside_content(void)
 {
     for (int orientation = ORIENTATION_LANDSCAPE; orientation <= ORIENTATION_PORTRAIT_FLIPPED;
@@ -7664,6 +7679,13 @@ static void lyric_layout_geometry_stays_inside_content(void)
                         }
                     }
                     CHECK(f.lyrics.height >= 3 * font_line_height(theme.fonts.small));
+                    if (orientation != ORIENTATION_LANDSCAPE) {
+                        CHECK(f.lyrics.height >= 4 * font_line_height(theme.fonts.small));
+                        if (preset == NOW_PLAYING_HYBRID) {
+                            CHECK(f.art.width >= content.width - 12);
+                            CHECK_EQUAL(f.art.height, f.art.width);
+                        }
+                    }
                     if (mode == LYRIC_VISUAL_OFF) {
                         CHECK(rect_is_empty(f.visual));
                     }
@@ -11281,6 +11303,7 @@ int main(void)
         TEST_CASE(lyric_visualizer_modes_render_signal_and_skip_off),
         TEST_CASE(lyric_presets_switch_with_art_and_lyrics),
         TEST_CASE(lyric_presets_portrait_and_large_text),
+        TEST_CASE(lyric_presets_have_distinct_visual_defaults),
         TEST_CASE(lyric_layout_geometry_stays_inside_content),
         TEST_CASE(chameleon_background_preference_changes_actual_pixels),
         TEST_CASE(quick_settings_switches_every_now_playing_style_pair_while_playing),

@@ -15,7 +15,11 @@ unsigned cham_contrast(uint16_t a,uint16_t b) { unsigned x=luma(a),y=luma(b); if
 static unsigned bucket(uint16_t c) { return (unsigned)(((c>>13)<<6)|(((c>>8)&7)<<3)|((c>>2)&7)); }
 static uint16_t representative(unsigned i) { return pack((RGB){((i>>6)&7)*255/7,((i>>3)&7)*255/7,(i&7)*255/7}); }
 static unsigned chroma(uint16_t c) {RGB v=unpack(c);unsigned hi=v.r,lo=v.r;if(v.g>hi)hi=v.g;if(v.b>hi)hi=v.b;if(v.g<lo)lo=v.g;if(v.b<lo)lo=v.b;return hi-lo;}
-static unsigned distance(uint16_t a,uint16_t b){RGB x=unpack(a),y=unpack(b);int r=(int)x.r-(int)y.r,g=(int)x.g-(int)y.g,bv=(int)x.b-(int)y.b;return (unsigned)(r*r+g*g+bv*bv);}
+static uint16_t neutralize(uint16_t color) {
+    if (chroma(color) > 16) return color;
+    RGB v=unpack(color);unsigned gray=(v.r+v.g+v.b)/3;
+    return pack((RGB){gray,gray,gray});
+}
 static uint16_t readable(uint16_t color,uint16_t fg,uint16_t bg,uint16_t second) {
     for(unsigned w=0;w<=256;w+=8){uint16_t c=mix(color,fg,w);if(cham_contrast(c,bg)>=460 && cham_contrast(c,second)>=460)return c;}return fg;
 }
@@ -28,16 +32,20 @@ bool cham_extract(const uint16_t *pixels,size_t width,size_t height,size_t strid
         uint16_t c=pixels[sy*stride+sx];counts[bucket(c)]++;sum+=luma(c);n++;
     }
     unsigned dom=0;for(unsigned i=1;i<512;i++)if(counts[i]>counts[dom])dom=i;
-    uint16_t primary=representative(dom),secondary=primary,accent=primary;
-    unsigned best=0,best_accent=0;
+    uint16_t primary=representative(dom),accent=primary;
+    unsigned best_accent=0,accent_count=0;
     for(unsigned i=0;i<512;i++)if(counts[i]){
-        uint16_t c=representative(i);unsigned dist=distance(c,primary);
-        unsigned score=counts[i]*(dist/256+1);if(score>best){best=score;secondary=c;}
-        unsigned ac=counts[i]*(chroma(c)+16);if(ac>best_accent){best_accent=ac;accent=c;}
+        uint16_t c=representative(i);
+        unsigned ac=counts[i]*(chroma(c)+16);if(ac>best_accent){best_accent=ac;accent=c;accent_count=counts[i];}
     }
     bool light=mode==CHAM_LIGHT||(mode==CHAM_ADAPTIVE&&sum/n>=3500);
     uint16_t neutral=light?0xffff:0x0000,fg=light?0x0000:0xffff;
-    uint16_t bg=mix(neutral,primary,light?42:48),second=mix(neutral,secondary,light?80:82);
+    uint16_t tint=neutralize(primary);
+    if(chroma(tint)<=16 && chroma(accent)>32 && accent_count*8>=n) tint=accent;
+    uint16_t anchor=light?0xef7d:0x18c3;
+    uint16_t tone=mix(anchor,tint,160);
+    uint16_t bg=mix(neutral,tone,light?112:140);
+    uint16_t second=mix(neutral,tone,light?48:64);
     *out=(ChamPalette){bg,second,readable(accent,fg,bg,second),fg,readable(mix(fg,bg,75),fg,bg,second),light};
     return true;
 }
